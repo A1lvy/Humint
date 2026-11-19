@@ -98,44 +98,51 @@ class TaskCard extends StatelessWidget {
                 const SizedBox(height: 6.0),
 
                 // Metadata row (Subject, Deadline, Priority)
-                Row(
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 8.0,
+                  runSpacing: 4.0,
                   children: [
                     // Subject dot + label
-                    if (subjectName != null && subjectColor != null) ...[
-                      Container(
-                        width: 8.0,
-                        height: 8.0,
-                        decoration: BoxDecoration(
-                          color: subjectColor,
-                          shape: BoxShape.circle,
-                        ),
+                    if (subjectName != null && subjectColor != null)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            width: 8.0,
+                            height: 8.0,
+                            decoration: BoxDecoration(
+                              color: subjectColor,
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 6.0),
+                          Text(
+                            subjectName!,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTextTheme.meta(color: inkMuted),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 6.0),
-                      Flexible(
-                        child: Text(
-                          subjectName!,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTextTheme.meta(color: inkMuted),
-                        ),
-                      ),
-                      const SizedBox(width: 8.0),
-                    ],
 
                     // Deadline badge
-                    if (formattedDeadline != null) ...[
-                      Icon(
-                        PhosphorIconsRegular.clock,
-                        size: 13.0,
-                        color: deadlineColor,
+                    if (formattedDeadline != null)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            PhosphorIconsRegular.clock,
+                            size: 13.0,
+                            color: deadlineColor,
+                          ),
+                          const SizedBox(width: 4.0),
+                          Text(
+                            formattedDeadline,
+                            style: AppTextTheme.meta(color: deadlineColor),
+                          ),
+                        ],
                       ),
-                      const SizedBox(width: 4.0),
-                      Text(
-                        formattedDeadline,
-                        style: AppTextTheme.meta(color: deadlineColor),
-                      ),
-                      const SizedBox(width: 8.0),
-                    ],
 
                     // Priority indicator
                     if (task.priority == Priority.urgent)
