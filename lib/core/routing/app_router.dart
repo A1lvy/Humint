@@ -5,7 +5,7 @@ import 'package:humint/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:humint/features/settings/presentation/settings_screen.dart';
 import 'package:humint/features/stats/presentation/stats_screen.dart';
 import 'package:humint/features/subjects/presentation/subjects_screen.dart';
-import 'package:humint/features/tasks/presentation/all_tasks_placeholder_screen.dart';
+import 'package:humint/features/tasks/presentation/all_tasks_screen.dart';
 import 'package:humint/features/tasks/presentation/main_shell_screen.dart';
 import 'package:humint/features/tasks/presentation/tasks_screen.dart';
 
@@ -44,7 +44,7 @@ final appRouter = GoRouter(
           routes: [
             GoRoute(
               path: AppRoutes.allTasks,
-              builder: (context, state) => const AllTasksPlaceholderScreen(),
+              builder: (context, state) => const AllTasksScreen(),
             ),
           ],
         ),
