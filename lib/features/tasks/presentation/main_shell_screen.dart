@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:humint/core/widgets/add_button.dart';
 import 'package:humint/core/widgets/ambient_field.dart';
 import 'package:humint/core/widgets/floating_nav.dart';
+import 'package:humint/features/tasks/presentation/widgets/add_edit_task_sheet.dart';
 
 /// Primary application shell widget.
 ///
@@ -56,7 +57,7 @@ class MainShellScreen extends StatelessWidget {
             right: 20.0,
             bottom: 96.0,
             child: AddButton(
-              onTap: onAddTask ?? () {},
+              onTap: onAddTask ?? () => AddEditTaskSheet.show(context),
               heroTag: 'add-task-button',
             ),
           ),
