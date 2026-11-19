@@ -1,0 +1,99 @@
+name: humint
+description: Task manager for Indonesian SMK students — Humint
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.5.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+
+  # State management
+  flutter_riverpod: ^2.5.1
+  riverpod_annotation: ^2.3.5
+
+  # Navigation
+  go_router: ^14.2.7
+
+  # Database
+  drift: ^2.19.1
+  drift_flutter: ^0.2.1
+  sqlite3_flutter_libs: ^0.5.24
+
+  # Notifications
+  flutter_local_notifications: ^17.2.3
+  timezone: ^0.9.4
+  flutter_timezone: ^2.0.0
+
+  # Charts
+  fl_chart: ^0.69.0
+
+  # Icons
+  # Date / locale
+  intl: ">=0.19.0 <1.0.0"
+
+  # Utilities
+  uuid: ^4.4.2
+  collection: ^1.18.0
+  shared_preferences: ^2.3.2
+  share_plus: ^10.0.2
+
+  # Home widget
+  home_widget: ^0.5.0
+  phosphoricons_flutter: ^1.1.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  riverpod_generator: ^2.4.3
+  build_runner: ^2.4.11
+  drift_dev: ^2.19.1
+  mocktail: ^1.0.4
+  golden_toolkit: ^0.15.0
+
+flutter:
+  uses-material-design: true
+  generate: true
+
+  assets:
+    - assets/fonts/licenses/
+
+  fonts:
+    - family: Inter
+      fonts:
+        - asset: assets/fonts/inter/Inter-Light.ttf
+          weight: 300
+        - asset: assets/fonts/inter/Inter-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/inter/Inter-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/inter/Inter-SemiBold.ttf
+          weight: 600
+
+    - family: InterDisplay
+      fonts:
+        - asset: assets/fonts/inter_display/InterDisplay-Light.ttf
+          weight: 300
+        - asset: assets/fonts/inter_display/InterDisplay-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/inter_display/InterDisplay-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/inter_display/InterDisplay-SemiBold.ttf
+          weight: 600
+
+    - family: GeistMono
+      fonts:
+        - asset: assets/fonts/geist_mono/GeistMono-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/geist_mono/GeistMono-Medium.ttf
+          weight: 500
+
+    - family: InstrumentSerif
+      fonts:
+        - asset: assets/fonts/instrument_serif/InstrumentSerif-Italic.ttf
+          style: italic

@@ -1,0 +1,15 @@
+targets:
+  $default:
+    builders:
+      drift_dev:
+        generate_for:
+          - lib/core/database/**
+          - lib/features/**/data/*_table.dart
+      drift_dev:preparing_builder:
+        generate_for:
+          - lib/core/database/**
+          - lib/features/**/data/*_table.dart
+      riverpod_generator:
+        generate_for:
+          - lib/**/*_provider.dart
+          - lib/**/*_providers.dart
