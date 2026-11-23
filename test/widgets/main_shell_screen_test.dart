@@ -47,7 +47,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 100));
 
       // Initial branch: Hari ini
-      expect(find.text('Hari Ini'), findsOneWidget);
+      expect(find.text('Hari ini'), findsOneWidget);
 
       // Tap "Semua"
       await tester.tap(find.text('Semua'));

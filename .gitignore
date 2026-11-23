@@ -51,3 +51,20 @@ app.*.map.json
 *.bak
 .backup/
 
+# Environment & Secrets
+.env
+.env.*
+*.env
+
+# Android Secrets & Local Configuration
+**/android/.gradle/
+.gradle/
+**/android/captures/
+**/android/local.properties
+local.properties
+**/android/key.properties
+key.properties
+**/*.keystore
+**/*.jks
+
+

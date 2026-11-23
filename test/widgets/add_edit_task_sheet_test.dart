@@ -177,9 +177,11 @@ void main() {
           scrollable: scrollableFinder);
       await tester.pumpAndSettle();
       await tester.tap(saveBtn);
+      // Use pump() with a short delay rather than pumpAndSettle() because
+      // maybePop() on a non-modal Scaffold has nothing to pop and would
+      // cause pumpAndSettle() to time out.
       await tester.pump();
-      await tester.pump(const Duration(milliseconds: 100));
-      await tester.pump(const Duration(milliseconds: 100));
+      await tester.pump(const Duration(milliseconds: 500));
 
       // Verify in DB
       final tasks = await db.select(db.tasksTable).get();

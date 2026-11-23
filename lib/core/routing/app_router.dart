@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:humint/features/catalog/presentation/catalog_screen.dart';
 import 'package:humint/features/onboarding/presentation/onboarding_screen.dart';
@@ -7,6 +6,7 @@ import 'package:humint/features/stats/presentation/stats_screen.dart';
 import 'package:humint/features/subjects/presentation/subjects_screen.dart';
 import 'package:humint/features/tasks/presentation/all_tasks_screen.dart';
 import 'package:humint/features/tasks/presentation/main_shell_screen.dart';
+import 'package:humint/features/tasks/presentation/task_detail_screen.dart';
 import 'package:humint/features/tasks/presentation/tasks_screen.dart';
 
 /// Central route names for deep linking and navigation.
@@ -68,9 +68,7 @@ final appRouter = GoRouter(
       path: AppRoutes.taskDetail,
       builder: (context, state) {
         final id = state.pathParameters['id'] ?? '';
-        return Scaffold(
-          body: Center(child: Text('Detail tugas: $id')),
-        );
+        return TaskDetailScreen(taskId: id);
       },
     ),
     GoRoute(
