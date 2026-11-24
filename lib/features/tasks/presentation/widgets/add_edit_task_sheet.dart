@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:humint/core/routing/app_router.dart';
 import 'package:humint/core/theme/app_colors.dart';
 import 'package:humint/core/theme/app_text_theme.dart';
 import 'package:humint/core/theme/glass_tokens.dart';
@@ -480,9 +482,25 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
                       const SizedBox(height: 20),
 
                       // 3. Subject Selector
-                      Text(
-                        'Mata Pelajaran',
-                        style: AppTextTheme.label(color: inkMuted),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Text(
+                            'Mata Pelajaran',
+                            style: AppTextTheme.label(color: inkMuted),
+                          ),
+                          InkWell(
+                            onTap: () => context.push(AppRoutes.subjects),
+                            borderRadius: BorderRadius.circular(4),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                              child: Text(
+                                'Kelola',
+                                style: AppTextTheme.meta(color: AppColors.ember),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       subjectsAsync.when(
