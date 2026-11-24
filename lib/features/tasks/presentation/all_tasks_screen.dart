@@ -118,13 +118,13 @@ class _AllTasksScreenState extends ConsumerState<AllTasksScreen> {
                   isDark: isDark,
                 );
               },
-              loading: () => _buildLoadingState(),
+              loading: () => _buildLoadingState(ink),
               error: (err, _) => Center(
                 child: Text('Gagal memuat mata pelajaran: $err'),
               ),
             );
           },
-          loading: () => _buildLoadingState(),
+          loading: () => _buildLoadingState(ink),
           error: (err, _) => Center(
             child: Text('Gagal memuat tugas: $err'),
           ),
@@ -133,20 +133,23 @@ class _AllTasksScreenState extends ConsumerState<AllTasksScreen> {
     );
   }
 
-  Widget _buildLoadingState() {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: 20.0),
+  Widget _buildLoadingState(Color ink) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(height: 24),
-          SkeletonShimmer(height: 32, borderRadius: 8),
-          SizedBox(height: 16),
-          SkeletonShimmer(height: 48, borderRadius: 16),
-          SizedBox(height: 16),
-          SkeletonShimmer(height: 44, borderRadius: 22),
-          SizedBox(height: 24),
-          Expanded(child: SkeletonShimmer(height: 200, borderRadius: 22)),
+          const SizedBox(height: 16),
+          Text(
+            'Semua Tugas',
+            style: AppTextTheme.title(color: ink),
+          ),
+          const SizedBox(height: 16),
+          const SkeletonShimmer(height: 48, borderRadius: 16),
+          const SizedBox(height: 16),
+          const SkeletonShimmer(height: 44, borderRadius: 22),
+          const SizedBox(height: 24),
+          const Expanded(child: SkeletonShimmer(height: 200, borderRadius: 22)),
         ],
       ),
     );
