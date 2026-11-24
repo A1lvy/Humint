@@ -165,7 +165,7 @@ class LocalSubjectRepository implements SubjectRepository {
       'Perkantoran' => [('Administrasi Perkantoran', 0xFF9AA7B8)],
       'Pemasaran' => [('Pemasaran', 0xFFE3AE7D)],
       'Otomotif' => [('Teknik Kendaraan', 0xFF86C9C0)],
-      'TataBoga' => [('Pengolahan Makanan', 0xFFD99A82)],
+      'TataBoga' || 'Tata Boga' => [('Pengolahan Makanan', 0xFFD99A82)],
       'Perhotelan' => [('Akomodasi Hotel', 0xFFB3A5D6)],
       _ => <(String, int)>[],
     };

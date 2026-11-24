@@ -21,67 +21,71 @@ abstract final class AppRoutes {
   static const catalog = '/catalog';
 }
 
-/// The main application router.
-/// Supports deep linking via scheme humint://task/:id and persistent bottom shell.
-final appRouter = GoRouter(
-  initialLocation: AppRoutes.home,
-  routes: [
-    // ── Persistent Navigation Shell (Hari Ini, Semua, Statistik) ─────────────
-    StatefulShellRoute.indexedStack(
-      builder: (context, state, navigationShell) {
-        return MainShellScreen(navigationShell: navigationShell);
-      },
-      branches: [
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: AppRoutes.home,
-              builder: (context, state) => const TasksScreen(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: AppRoutes.allTasks,
-              builder: (context, state) => const AllTasksScreen(),
-            ),
-          ],
-        ),
-        StatefulShellBranch(
-          routes: [
-            GoRoute(
-              path: AppRoutes.stats,
-              builder: (context, state) => const StatsScreen(),
-            ),
-          ],
-        ),
-      ],
-    ),
+/// Creates application router.
+GoRouter createAppRouter({String initialLocation = AppRoutes.home}) {
+  return GoRouter(
+    initialLocation: initialLocation,
+    routes: [
+      // ── Persistent Navigation Shell (Hari Ini, Semua, Statistik) ─────────────
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return MainShellScreen(navigationShell: navigationShell);
+        },
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.home,
+                builder: (context, state) => const TasksScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.allTasks,
+                builder: (context, state) => const AllTasksScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.stats,
+                builder: (context, state) => const StatsScreen(),
+              ),
+            ],
+          ),
+        ],
+      ),
 
-    // ── Full-Screen Routes ────────────────────────────────────────────────────
-    GoRoute(
-      path: AppRoutes.onboarding,
-      builder: (context, state) => const OnboardingScreen(),
-    ),
-    GoRoute(
-      path: AppRoutes.taskDetail,
-      builder: (context, state) {
-        final id = state.pathParameters['id'] ?? '';
-        return TaskDetailScreen(taskId: id);
-      },
-    ),
-    GoRoute(
-      path: AppRoutes.subjects,
-      builder: (context, state) => const SubjectsScreen(),
-    ),
-    GoRoute(
-      path: AppRoutes.settings,
-      builder: (context, state) => const SettingsScreen(),
-    ),
-    GoRoute(
-      path: AppRoutes.catalog,
-      builder: (context, state) => const CatalogScreen(),
-    ),
-  ],
-);
+      // ── Full-Screen Routes ────────────────────────────────────────────────────
+      GoRoute(
+        path: AppRoutes.onboarding,
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.taskDetail,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return TaskDetailScreen(taskId: id);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.subjects,
+        builder: (context, state) => const SubjectsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.settings,
+        builder: (context, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.catalog,
+        builder: (context, state) => const CatalogScreen(),
+      ),
+    ],
+  );
+}
+
+/// The default application router singleton.
+final appRouter = createAppRouter();
