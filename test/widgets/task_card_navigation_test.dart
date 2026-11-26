@@ -310,5 +310,157 @@ void main() {
 
       await cleanUp(tester);
     });
+
+    testWidgets(
+        '9. Opening TaskDetail from All Tasks screen and returning back',
+        (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      await taskRepo.create(
+        title: 'Tugas Dari Halaman Semua',
+        subjectId: sampleSubject.id,
+      );
+
+      await tester.pumpWidget(
+        buildRouterApp(initialLocation: AppRoutes.allTasks),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+
+      expect(find.text('Semua Tugas'), findsOneWidget);
+      expect(find.text('Tugas Dari Halaman Semua'), findsOneWidget);
+
+      // Tap on the task card from All Tasks screen
+      await tester.tap(find.text('Tugas Dari Halaman Semua'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // TaskDetail is opened
+      expect(find.text('Detail Tugas'), findsOneWidget);
+      expect(find.text('Tugas Dari Halaman Semua'), findsOneWidget);
+
+      // Tap back button
+      final backButton = find.byIcon(PhosphorIconsRegular.caretLeft);
+      await tester.tap(backButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // Returns to All Tasks screen
+      expect(find.text('Detail Tugas'), findsNothing);
+      expect(find.text('Semua Tugas'), findsOneWidget);
+
+      await cleanUp(tester);
+    });
+
+    testWidgets(
+        '10. Direct deep-link access without previous route falls back safely on back navigation',
+        (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      final task = await taskRepo.create(
+        title: 'Tugas Akses Deep Link Langsung',
+        subjectId: sampleSubject.id,
+      );
+
+      await tester.pumpWidget(
+        buildRouterApp(initialLocation: '/task/${task.id}'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Detail Tugas'), findsOneWidget);
+      expect(find.text('Tugas Akses Deep Link Langsung'), findsOneWidget);
+
+      // Tap back button without a preceding navigation history
+      final backButton = find.byIcon(PhosphorIconsRegular.caretLeft);
+      await tester.tap(backButton);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      // Should safely redirect to home route
+      expect(find.text('Detail Tugas'), findsNothing);
+      expect(find.text('Tugas Akses Deep Link Langsung'), findsOneWidget);
+
+      await cleanUp(tester);
+    });
+
+    testWidgets('11. Soft-deleted task displays empty state fallback',
+        (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      final task = await taskRepo.create(
+        title: 'Tugas Yang Dihapus Sebelumnya',
+        subjectId: sampleSubject.id,
+      );
+      await taskRepo.softDelete(task.id);
+
+      await tester.pumpWidget(
+        buildRouterApp(initialLocation: '/task/${task.id}'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // Should show not found empty state
+      expect(find.text('Tugas Tidak Ditemukan'), findsOneWidget);
+      expect(find.text('Kembali'), findsOneWidget);
+
+      await cleanUp(tester);
+    });
+
+    testWidgets(
+        '12. TaskDetail screen updates in real time when TasksTable or SubtasksTable changes',
+        (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      final task = await taskRepo.create(
+        title: 'Tugas Awal Reaktif',
+        subjectId: sampleSubject.id,
+      );
+
+      await tester.pumpWidget(
+        buildRouterApp(initialLocation: '/task/${task.id}'),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      expect(find.text('Tugas Awal Reaktif'), findsOneWidget);
+
+      // 1. Edit task title in DB -> UI updates in real-time
+      await taskRepo.update(task.copyWith(title: 'Tugas Judul Diperbarui'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Tugas Judul Diperbarui'), findsOneWidget);
+
+      // 2. Add subtask in DB -> UI displays subtask in real-time
+      final sub = await taskRepo.addSubtask(
+        taskId: task.id,
+        title: 'Sub-tugas Reaktif Baru',
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Sub-tugas Reaktif Baru'), findsOneWidget);
+
+      // 3. Complete subtask in DB -> UI reflects completed state
+      await taskRepo.toggleSubtask(sub.id);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('1/1 selesai'), findsOneWidget);
+
+      // 4. Soft delete parent task in DB -> UI switches to empty state
+      await taskRepo.softDelete(task.id);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Tugas Tidak Ditemukan'), findsOneWidget);
+
+      await cleanUp(tester);
+    });
   });
 }

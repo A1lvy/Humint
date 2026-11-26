@@ -137,9 +137,19 @@ class LocalTaskRepository implements TaskRepository {
 
   @override
   Stream<Task?> watchTask(String id) {
-    return (_db.select(_db.tasksTable)..where((t) => t.id.equals(id)))
-        .watchSingleOrNull()
-        .map((row) => row != null ? _taskFromRow(row) : null);
+    final query = _db.select(_db.tasksTable)..where((t) => t.id.equals(id));
+    final joined = query.join([
+      leftOuterJoin(
+        _db.subtasksTable,
+        _db.subtasksTable.taskId.equalsExp(_db.tasksTable.id),
+      ),
+    ]);
+
+    return joined.watch().map((rows) {
+      if (rows.isEmpty) return null;
+      final taskRow = rows.first.readTable(_db.tasksTable);
+      return _taskFromRow(taskRow);
+    });
   }
 
   @override
