@@ -191,5 +191,54 @@ void main() {
       expect(tasks.first.dueAt, isNotNull);
       expect(tasks.first.subjectId, sampleSubject.id);
     });
+
+    testWidgets('supports selecting custom reminder offset', (tester) async {
+      tester.view.physicalSize = const Size(1170, 2532);
+      tester.view.devicePixelRatio = 3.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(buildTestWidget());
+      await tester.pumpAndSettle();
+
+      // Enter Title
+      final titleField = find.widgetWithText(
+        TextField,
+        'Misal: Latihan Praktik Jaringan',
+      );
+      await tester.enterText(titleField, 'Tugas Kustom Pengingat');
+
+      // Select deadline first so reminder chips are enabled
+      await tester.tap(find.text('Besok'));
+      await tester.pumpAndSettle();
+
+      // Scroll to Kustom reminder chip
+      final scrollableFinder = find.byType(Scrollable).first;
+      final kustomChip = find.text('Kustom');
+      await tester.scrollUntilVisible(kustomChip, 150,
+          scrollable: scrollableFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(kustomChip);
+      await tester.pumpAndSettle();
+
+      // Pick quick 30 mnt option
+      expect(find.text('Pengingat Kustom'), findsOneWidget);
+      await tester.tap(find.text('30 mnt'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('30 mnt sblm'), findsOneWidget);
+
+      // Save task
+      final saveBtn = find.text('Simpan Tugas');
+      await tester.scrollUntilVisible(saveBtn, 150,
+          scrollable: scrollableFinder);
+      await tester.pumpAndSettle();
+      await tester.tap(saveBtn);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
+
+      final tasks = await db.select(db.tasksTable).get();
+      expect(tasks.length, 1);
+      expect(tasks.first.reminderOffsetMinutes, 30);
+    });
   });
 }

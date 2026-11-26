@@ -25,6 +25,15 @@ abstract final class AppRoutes {
 GoRouter createAppRouter({String initialLocation = AppRoutes.home}) {
   return GoRouter(
     initialLocation: initialLocation,
+    redirect: (context, state) {
+      final uri = state.uri;
+      if (uri.scheme == 'humint' &&
+          uri.host == 'task' &&
+          uri.pathSegments.isNotEmpty) {
+        return '/task/${uri.pathSegments.first}';
+      }
+      return null;
+    },
     routes: [
       // ── Persistent Navigation Shell (Hari Ini, Semua, Statistik) ─────────────
       StatefulShellRoute.indexedStack(

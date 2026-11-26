@@ -1,4 +1,4 @@
-package com.example.humint
+package com.humint.app
 
 import io.flutter.embedding.android.FlutterActivity
 

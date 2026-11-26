@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:humint/core/notifications/notification_service.dart';
 import 'package:humint/core/theme/app_colors.dart';
 import 'package:humint/core/theme/app_text_theme.dart';
 import 'package:humint/core/theme/glass_tokens.dart';
@@ -137,13 +138,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     }
   }
 
-  String _formatReminder(int? minutes) {
-    if (minutes == null) return 'Tidak ada pengingat';
-    if (minutes == 60) return '1 jam sebelum tenggat';
-    if (minutes == 180) return '3 jam sebelum tenggat';
-    if (minutes == 1440) return '1 hari sebelum tenggat';
-    return '$minutes menit sebelum tenggat';
-  }
+  String _formatReminder(int? minutes) =>
+      NotificationService.formatReminderOffset(minutes);
 
   @override
   Widget build(BuildContext context) {

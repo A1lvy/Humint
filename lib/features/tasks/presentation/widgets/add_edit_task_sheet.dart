@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:humint/core/notifications/notification_service.dart';
 import 'package:humint/core/routing/app_router.dart';
 import 'package:humint/core/theme/app_colors.dart';
 import 'package:humint/core/theme/app_text_theme.dart';
@@ -99,6 +100,7 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
                 id: s.id,
                 title: s.title,
                 isDone: s.isDone,
+                initialIsDone: s.isDone,
                 isNew: false,
               )),
         );
@@ -122,6 +124,7 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
       _subtasks.add(_SubtaskItem(
         title: text,
         isDone: false,
+        initialIsDone: false,
         isNew: true,
       ));
       _subtaskInputController.clear();
@@ -257,12 +260,8 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
             if (item.isDone) {
               await repo.toggleSubtask(created.id);
             }
-          } else if (item.id != null) {
-            // Check if toggled
-            final originalSubtask = widget.taskToEdit != null;
-            if (originalSubtask) {
-              // toggle if changed
-            }
+          } else if (item.id != null && item.isDone != item.initialIsDone) {
+            await repo.toggleSubtask(item.id!);
           }
         }
       } else {
@@ -1039,6 +1038,27 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
     );
   }
 
+  Future<void> _selectReminder(int? minutes) async {
+    setState(() => _selectedReminderOffset = minutes);
+    if (minutes != null) {
+      await ref
+          .read(notificationServiceProvider)
+          .requestPermissionsContextually();
+    }
+  }
+
+  Future<void> _pickCustomReminder() async {
+    final result = await showDialog<int>(
+      context: context,
+      builder: (ctx) => _CustomReminderDialog(
+        initialMinutes: _selectedReminderOffset ?? 30,
+      ),
+    );
+    if (result != null && mounted) {
+      await _selectReminder(result);
+    }
+  }
+
   // ── Reminder Selector ─────────────────────────────────────────────────────
   Widget _buildReminderSelector({
     required bool isDark,
@@ -1046,6 +1066,10 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
     required Color inkMuted,
   }) {
     final bool disabled = _selectedDueAt == null;
+
+    const standardOffsets = {60, 180, 1440};
+    final bool isCustomSelected = _selectedReminderOffset != null &&
+        !standardOffsets.contains(_selectedReminderOffset);
 
     final options = [
       (label: 'Tidak ada', value: null),
@@ -1062,46 +1086,32 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
           child: Row(
-            children: options.map((opt) {
-              final isSelected = _selectedReminderOffset == opt.value;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: InkWell(
-                  onTap: () {
-                    setState(() => _selectedReminderOffset = opt.value);
-                  },
-                  borderRadius: BorderRadius.circular(12),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: isSelected
-                          ? AppColors.ember.withValues(alpha: 0.15)
-                          : (isDark
-                              ? Colors.white.withValues(alpha: 0.05)
-                              : Colors.black.withValues(alpha: 0.03)),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isSelected
-                            ? AppColors.ember
-                            : (isDark
-                                ? Colors.white.withValues(alpha: 0.12)
-                                : Colors.black.withValues(alpha: 0.08)),
-                        width: isSelected ? 1.5 : 1.0,
-                      ),
-                    ),
-                    child: Text(
-                      opt.label,
-                      style: AppTextTheme.meta(
-                        color: isSelected ? AppColors.ember : ink,
-                      ),
-                    ),
+            children: [
+              ...options.map((opt) {
+                final isSelected = _selectedReminderOffset == opt.value;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: _ReminderChip(
+                    label: opt.label,
+                    isSelected: isSelected,
+                    isDark: isDark,
+                    ink: ink,
+                    onTap: () => _selectReminder(opt.value),
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }),
+              _ReminderChip(
+                label: isCustomSelected
+                    ? NotificationService.formatShortOffset(
+                        _selectedReminderOffset!,
+                      )
+                    : 'Kustom',
+                isSelected: isCustomSelected,
+                isDark: isDark,
+                ink: ink,
+                onTap: _pickCustomReminder,
+              ),
+            ],
           ),
         ),
       ),
@@ -1115,25 +1125,227 @@ class _SubtaskItem {
     this.id,
     required this.title,
     required this.isDone,
+    required this.initialIsDone,
     required this.isNew,
   });
 
   final String? id;
   final String title;
   final bool isDone;
+  final bool initialIsDone;
   final bool isNew;
 
   _SubtaskItem copyWith({
     String? id,
     String? title,
     bool? isDone,
+    bool? initialIsDone,
     bool? isNew,
   }) {
     return _SubtaskItem(
       id: id ?? this.id,
       title: title ?? this.title,
       isDone: isDone ?? this.isDone,
+      initialIsDone: initialIsDone ?? this.initialIsDone,
       isNew: isNew ?? this.isNew,
+    );
+  }
+}
+
+class _ReminderChip extends StatelessWidget {
+  const _ReminderChip({
+    required this.label,
+    required this.isSelected,
+    required this.isDark,
+    required this.ink,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool isSelected;
+  final bool isDark;
+  final Color ink;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 12,
+          vertical: 8,
+        ),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? AppColors.ember.withValues(alpha: 0.15)
+              : (isDark
+                  ? Colors.white.withValues(alpha: 0.05)
+                  : Colors.black.withValues(alpha: 0.03)),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: isSelected
+                ? AppColors.ember
+                : (isDark
+                    ? Colors.white.withValues(alpha: 0.12)
+                    : Colors.black.withValues(alpha: 0.08)),
+            width: isSelected ? 1.5 : 1.0,
+          ),
+        ),
+        child: Text(
+          label,
+          style: AppTextTheme.meta(
+            color: isSelected ? AppColors.ember : ink,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+enum _ReminderUnit {
+  minutes('Menit', 1),
+  hours('Jam', 60),
+  days('Hari', 1440);
+
+  const _ReminderUnit(this.label, this.multiplier);
+  final String label;
+  final int multiplier;
+}
+
+class _CustomReminderDialog extends StatefulWidget {
+  const _CustomReminderDialog({required this.initialMinutes});
+
+  final int initialMinutes;
+
+  @override
+  State<_CustomReminderDialog> createState() => _CustomReminderDialogState();
+}
+
+class _CustomReminderDialogState extends State<_CustomReminderDialog> {
+  late TextEditingController _amountController;
+  late _ReminderUnit _unit;
+
+  @override
+  void initState() {
+    super.initState();
+    final mins = widget.initialMinutes.clamp(1, 43200);
+    if (mins % 1440 == 0) {
+      _unit = _ReminderUnit.days;
+      _amountController = TextEditingController(text: '${mins ~/ 1440}');
+    } else if (mins % 60 == 0) {
+      _unit = _ReminderUnit.hours;
+      _amountController = TextEditingController(text: '${mins ~/ 60}');
+    } else {
+      _unit = _ReminderUnit.minutes;
+      _amountController = TextEditingController(text: '$mins');
+    }
+  }
+
+  @override
+  void dispose() {
+    _amountController.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final value = int.tryParse(_amountController.text.trim());
+    if (value == null || value <= 0) return;
+    final totalMinutes = (value * _unit.multiplier).clamp(1, 43200);
+    Navigator.of(context).pop(totalMinutes);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final ink = isDark ? AppColors.inkDark : AppColors.inkLight;
+    final inkMuted = isDark ? AppColors.inkMutedDark : AppColors.inkMutedLight;
+
+    const quickChoices = [
+      (label: '15 mnt', minutes: 15),
+      (label: '30 mnt', minutes: 30),
+      (label: '2 jam', minutes: 120),
+      (label: '6 jam', minutes: 360),
+      (label: '2 hari', minutes: 2880),
+    ];
+
+    return AlertDialog(
+      title: Text(
+        'Pengingat Kustom',
+        style: AppTextTheme.title(color: ink),
+      ),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Pilihan cepat',
+            style: AppTextTheme.label(color: inkMuted),
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: quickChoices.map((q) {
+              return ActionChip(
+                label: Text(q.label, style: AppTextTheme.meta(color: ink)),
+                onPressed: () => Navigator.of(context).pop(q.minutes),
+              );
+            }).toList(),
+          ),
+          const SizedBox(height: 16),
+          Text(
+            'Atau tentukan waktu sebelum tenggat',
+            style: AppTextTheme.label(color: inkMuted),
+          ),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              Expanded(
+                child: TextField(
+                  controller: _amountController,
+                  keyboardType: TextInputType.number,
+                  style: AppTextTheme.body(color: ink),
+                  decoration: const InputDecoration(hintText: '30'),
+                  onSubmitted: (_) => _submit(),
+                ),
+              ),
+              const SizedBox(width: 10),
+              DropdownButton<_ReminderUnit>(
+                value: _unit,
+                dropdownColor:
+                    isDark ? const Color(0xFF1E232B) : Colors.white,
+                items: _ReminderUnit.values
+                    .map(
+                      (u) => DropdownMenuItem(
+                        value: u,
+                        child: Text(u.label, style: AppTextTheme.body(color: ink)),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (val) {
+                  if (val != null) setState(() => _unit = val);
+                },
+              ),
+            ],
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: Text('Batal', style: AppTextTheme.label(color: inkMuted)),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: AppColors.ember,
+            foregroundColor: Colors.white,
+          ),
+          child: Text('Pasang', style: AppTextTheme.label(color: Colors.white)),
+        ),
+      ],
     );
   }
 }

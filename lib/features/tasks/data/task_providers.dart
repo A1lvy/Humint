@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:humint/core/database/database_provider.dart';
+import 'package:humint/core/notifications/notification_service.dart';
 import 'package:humint/features/tasks/data/local_task_repository.dart';
 import 'package:humint/features/tasks/domain/subtask.dart';
 import 'package:humint/features/tasks/domain/task.dart';
@@ -8,7 +9,8 @@ import 'package:humint/features/tasks/domain/task_repository.dart';
 /// Provider for [TaskRepository] contract.
 final taskRepositoryProvider = Provider<TaskRepository>((ref) {
   final db = ref.watch(databaseProvider);
-  return LocalTaskRepository(db);
+  final scheduler = ref.watch(notificationServiceProvider);
+  return LocalTaskRepository(db, scheduler: scheduler);
 });
 
 /// Currently selected subject ID filter (null = "Semua" / all subjects).
