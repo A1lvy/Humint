@@ -117,6 +117,25 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
+  void _skipOnboarding() async {
+    if (_isLoading) return;
+    setState(() => _isLoading = true);
+
+    try {
+      final subjectRepo = ref.read(subjectRepositoryProvider);
+      await subjectRepo.seedForMajor('Umum');
+      await ref.read(onboardingProvider.notifier).complete(major: 'Umum');
+
+      if (mounted) {
+        GoRouter.maybeOf(context)?.go(AppRoutes.home);
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
   void _completeOnboarding() async {
     if (_isLoading) return;
     setState(() => _isLoading = true);
@@ -151,26 +170,40 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // Top page indicators
+            // Top page indicators & Skip button
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+              padding: const EdgeInsets.fromLTRB(24, 16, 16, 8),
               child: Row(
                 children: [
-                  for (int i = 0; i < 2; i++)
-                    Expanded(
-                      child: Container(
-                        height: 4,
-                        margin: EdgeInsets.only(right: i == 0 ? 8 : 0),
-                        decoration: BoxDecoration(
-                          color: _currentPage >= i
-                              ? AppColors.ember
-                              : (isDark
-                                  ? Colors.white.withValues(alpha: 0.15)
-                                  : Colors.black.withValues(alpha: 0.1)),
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
+                  Expanded(
+                    child: Row(
+                      children: [
+                        for (int i = 0; i < 2; i++)
+                          Expanded(
+                            child: Container(
+                              height: 4,
+                              margin: EdgeInsets.only(right: i == 0 ? 8 : 0),
+                              decoration: BoxDecoration(
+                                color: _currentPage >= i
+                                    ? AppColors.ember
+                                    : (isDark
+                                        ? Colors.white.withValues(alpha: 0.15)
+                                        : Colors.black.withValues(alpha: 0.1)),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                      ],
                     ),
+                  ),
+                  const SizedBox(width: 12),
+                  TextButton(
+                    onPressed: _isLoading ? null : _skipOnboarding,
+                    child: Text(
+                      'Lewati',
+                      style: AppTextTheme.label(color: inkMuted),
+                    ),
+                  ),
                 ],
               ),
             ),

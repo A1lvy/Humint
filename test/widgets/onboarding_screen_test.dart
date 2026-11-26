@@ -96,10 +96,11 @@ void main() {
 
       // Tap Mulai Belajar
       await tester.tap(find.text('Mulai Belajar'));
-      await tester.pumpAndSettle();
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 500));
 
       // Verify subjects were seeded in the database
-      final subjects = await subjectRepo.watchAll().first;
+      final subjects = await db.select(db.subjectsTable).get();
       expect(subjects.isNotEmpty, isTrue);
 
       // Check general + TKJ vocational subject
@@ -107,6 +108,11 @@ void main() {
       expect(subjectNames.contains('Matematika'), isTrue);
       expect(subjectNames.contains('Bahasa Indonesia'), isTrue);
       expect(subjectNames.contains('Komputer Jaringan'), isTrue);
+
+      // Verify onboarding completion persisted in SharedPreferences
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool('onboarding_complete'), isTrue);
+      expect(prefs.getString('selected_major'), 'TKJ');
 
       await cleanUp(tester);
     });
