@@ -73,7 +73,8 @@ void main() {
       expect(find.text('Aktif'), findsOneWidget);
       expect(find.text('Selesai'), findsOneWidget);
       expect(find.text('Semua'), findsWidgets);
-      expect(find.text('Belum ada tugas yang perlu dikerjakan.'), findsOneWidget);
+      expect(
+          find.text('Belum ada tugas yang perlu dikerjakan.'), findsOneWidget);
 
       await cleanUp(tester);
     });
@@ -119,7 +120,8 @@ void main() {
       await cleanUp(tester);
     });
 
-    testWidgets('filters by status: active, completed, and all', (tester) async {
+    testWidgets('filters by status: active, completed, and all',
+        (tester) async {
       tester.view.physicalSize = const Size(1170, 2532);
       tester.view.devicePixelRatio = 3.0;
       addTearDown(tester.view.reset);

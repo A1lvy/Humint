@@ -11,7 +11,8 @@ final allTasksProvider = StreamProvider<List<Task>>((ref) {
 });
 
 /// Reactive provider computing [ProductivityStats] whenever tasks or subjects update.
-final productivityStatsProvider = Provider<AsyncValue<ProductivityStats>>((ref) {
+final productivityStatsProvider =
+    Provider<AsyncValue<ProductivityStats>>((ref) {
   final tasksAsync = ref.watch(allTasksProvider);
   final subjectsAsync = ref.watch(allSubjectsProvider);
 

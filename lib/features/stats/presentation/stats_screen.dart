@@ -262,8 +262,7 @@ class StatsScreen extends ConsumerWidget {
         Expanded(
           child: _MetricCard(
             icon: PhosphorIconsFill.fire,
-            iconColor:
-                stats.currentStreak > 0 ? AppColors.ember : inkMuted,
+            iconColor: stats.currentStreak > 0 ? AppColors.ember : inkMuted,
             value: '${stats.currentStreak}',
             unit: 'hari',
             label: 'Streak',
@@ -346,9 +345,8 @@ class StatsScreen extends ConsumerWidget {
               backDrawRodData: BackgroundBarChartRodData(
                 show: true,
                 toY: maxY,
-                color: isDark
-                    ? const Color(0x0FFFFFFF)
-                    : const Color(0x08000000),
+                color:
+                    isDark ? const Color(0x0FFFFFFF) : const Color(0x08000000),
               ),
             ),
           ],
@@ -405,7 +403,8 @@ class StatsScreen extends ConsumerWidget {
                       return BarTooltipItem(
                         '$day: $val tugas',
                         AppTextTheme.meta(
-                          color: isDark ? AppColors.inkDark : AppColors.inkLight,
+                          color:
+                              isDark ? AppColors.inkDark : AppColors.inkLight,
                         ),
                       );
                     },
@@ -645,9 +644,8 @@ class _SubjectProgressRow extends StatelessWidget {
               child: LinearProgressIndicator(
                 value: subject.completionRate,
                 minHeight: 5.0,
-                backgroundColor: isDark
-                    ? const Color(0x14FFFFFF)
-                    : const Color(0x0F000000),
+                backgroundColor:
+                    isDark ? const Color(0x14FFFFFF) : const Color(0x0F000000),
                 valueColor: AlwaysStoppedAnimation<Color>(subject.subjectColor),
               ),
             ),

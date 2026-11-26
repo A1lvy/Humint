@@ -40,7 +40,8 @@ void main() {
     );
   });
 
-  testWidgets('displays metrics, weekly chart, and subject breakdown when data exists',
+  testWidgets(
+      'displays metrics, weekly chart, and subject breakdown when data exists',
       (tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.0;
@@ -72,7 +73,8 @@ void main() {
 
     // Verify Title & Insight
     expect(find.text('Statistik Belajar'), findsOneWidget);
-    expect(find.text('Luar biasa! Streak 3 hari berturut-turut.'), findsOneWidget);
+    expect(
+        find.text('Luar biasa! Streak 3 hari berturut-turut.'), findsOneWidget);
 
     // Verify Metric Cards
     expect(find.text('Streak'), findsOneWidget);

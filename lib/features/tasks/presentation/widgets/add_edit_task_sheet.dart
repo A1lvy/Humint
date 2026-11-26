@@ -336,7 +336,8 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
 
               // ── Header (Title + Close) ────────────────────────────────────
               Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                 child: Row(
                   children: [
                     Text(
@@ -369,296 +370,303 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                      // Error message if any
-                      if (_errorMessage != null)
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          margin: const EdgeInsets.only(bottom: 16),
-                          decoration: BoxDecoration(
-                            color: AppColors.ember.withValues(alpha: 0.12),
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: AppColors.ember.withValues(alpha: 0.4),
+                        // Error message if any
+                        if (_errorMessage != null)
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            margin: const EdgeInsets.only(bottom: 16),
+                            decoration: BoxDecoration(
+                              color: AppColors.ember.withValues(alpha: 0.12),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(
+                                color: AppColors.ember.withValues(alpha: 0.4),
+                              ),
+                            ),
+                            child: Text(
+                              _errorMessage!,
+                              style: AppTextTheme.body(color: AppColors.ember),
                             ),
                           ),
-                          child: Text(
-                            _errorMessage!,
-                            style: AppTextTheme.body(color: AppColors.ember),
+
+                        // 1. Task Title Input
+                        Text(
+                          'Judul Tugas',
+                          style: AppTextTheme.label(color: inkMuted),
+                        ),
+                        const SizedBox(height: 6),
+                        TextFormField(
+                          controller: _titleController,
+                          autofocus: !_isEditing,
+                          style: AppTextTheme.taskTitle(color: ink),
+                          decoration: InputDecoration(
+                            hintText: 'Misal: Latihan Praktik Jaringan',
+                            hintStyle: AppTextTheme.body(
+                              color: inkMuted.withValues(alpha: 0.6),
+                            ),
+                            filled: true,
+                            fillColor: isDark
+                                ? Colors.white.withValues(alpha: 0.05)
+                                : Colors.black.withValues(alpha: 0.03),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.12)
+                                    : Colors.black.withValues(alpha: 0.08),
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: const BorderSide(
+                                color: AppColors.ember,
+                                width: 1.5,
+                              ),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                          ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Judul tugas tidak boleh kosong';
+                            }
+                            return null;
+                          },
+                        ),
+
+                        const SizedBox(height: 16),
+
+                        // 2. Notes Input
+                        Text(
+                          'Catatan (opsional)',
+                          style: AppTextTheme.label(color: inkMuted),
+                        ),
+                        const SizedBox(height: 6),
+                        TextFormField(
+                          controller: _noteController,
+                          minLines: 2,
+                          maxLines: 4,
+                          style: AppTextTheme.body(color: ink),
+                          decoration: InputDecoration(
+                            hintText:
+                                'Instruksi, tautan modul, atau detail soal...',
+                            hintStyle: AppTextTheme.body(
+                              color: inkMuted.withValues(alpha: 0.6),
+                            ),
+                            filled: true,
+                            fillColor: isDark
+                                ? Colors.white.withValues(alpha: 0.05)
+                                : Colors.black.withValues(alpha: 0.03),
+                            border: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: BorderSide(
+                                color: isDark
+                                    ? Colors.white.withValues(alpha: 0.12)
+                                    : Colors.black.withValues(alpha: 0.08),
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              borderSide: const BorderSide(
+                                color: AppColors.ember,
+                                width: 1.5,
+                              ),
+                            ),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 12,
+                            ),
                           ),
                         ),
 
-                      // 1. Task Title Input
-                      Text(
-                        'Judul Tugas',
-                        style: AppTextTheme.label(color: inkMuted),
-                      ),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: _titleController,
-                        autofocus: !_isEditing,
-                        style: AppTextTheme.taskTitle(color: ink),
-                        decoration: InputDecoration(
-                          hintText: 'Misal: Latihan Praktik Jaringan',
-                          hintStyle: AppTextTheme.body(
-                            color: inkMuted.withValues(alpha: 0.6),
-                          ),
-                          filled: true,
-                          fillColor: isDark
-                              ? Colors.white.withValues(alpha: 0.05)
-                              : Colors.black.withValues(alpha: 0.03),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide(
-                              color: isDark
-                                  ? Colors.white.withValues(alpha: 0.12)
-                                  : Colors.black.withValues(alpha: 0.08),
+                        const SizedBox(height: 20),
+
+                        // 3. Subject Selector
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              'Mata Pelajaran',
+                              style: AppTextTheme.label(color: inkMuted),
                             ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: const BorderSide(
-                              color: AppColors.ember,
-                              width: 1.5,
+                            InkWell(
+                              onTap: () => context.push(AppRoutes.subjects),
+                              borderRadius: BorderRadius.circular(4),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 4, vertical: 2),
+                                child: Text(
+                                  'Kelola',
+                                  style:
+                                      AppTextTheme.meta(color: AppColors.ember),
+                                ),
+                              ),
                             ),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 14,
-                          ),
+                          ],
                         ),
-                        validator: (value) {
-                          if (value == null || value.trim().isEmpty) {
-                            return 'Judul tugas tidak boleh kosong';
-                          }
-                          return null;
-                        },
-                      ),
-
-                      const SizedBox(height: 16),
-
-                      // 2. Notes Input
-                      Text(
-                        'Catatan (opsional)',
-                        style: AppTextTheme.label(color: inkMuted),
-                      ),
-                      const SizedBox(height: 6),
-                      TextFormField(
-                        controller: _noteController,
-                        minLines: 2,
-                        maxLines: 4,
-                        style: AppTextTheme.body(color: ink),
-                        decoration: InputDecoration(
-                          hintText: 'Instruksi, tautan modul, atau detail soal...',
-                          hintStyle: AppTextTheme.body(
-                            color: inkMuted.withValues(alpha: 0.6),
+                        const SizedBox(height: 8),
+                        subjectsAsync.when(
+                          data: (subjects) => _buildSubjectPicker(
+                            subjects: subjects,
+                            isDark: isDark,
+                            ink: ink,
+                            inkMuted: inkMuted,
                           ),
-                          filled: true,
-                          fillColor: isDark
-                              ? Colors.white.withValues(alpha: 0.05)
-                              : Colors.black.withValues(alpha: 0.03),
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: BorderSide(
-                              color: isDark
-                                  ? Colors.white.withValues(alpha: 0.12)
-                                  : Colors.black.withValues(alpha: 0.08),
-                            ),
-                          ),
-                          focusedBorder: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(16),
-                            borderSide: const BorderSide(
-                              color: AppColors.ember,
-                              width: 1.5,
-                            ),
-                          ),
-                          contentPadding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                        ),
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // 3. Subject Selector
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(
-                            'Mata Pelajaran',
-                            style: AppTextTheme.label(color: inkMuted),
-                          ),
-                          InkWell(
-                            onTap: () => context.push(AppRoutes.subjects),
-                            borderRadius: BorderRadius.circular(4),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-                              child: Text(
-                                'Kelola',
-                                style: AppTextTheme.meta(color: AppColors.ember),
+                          loading: () => const SizedBox(
+                            height: 36,
+                            child: Center(
+                              child: SizedBox(
+                                width: 20,
+                                height: 20,
+                                child:
+                                    CircularProgressIndicator(strokeWidth: 2),
                               ),
                             ),
                           ),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      subjectsAsync.when(
-                        data: (subjects) => _buildSubjectPicker(
-                          subjects: subjects,
+                          error: (_, __) => Text(
+                            'Gagal memuat mata pelajaran',
+                            style: AppTextTheme.meta(color: AppColors.ember),
+                          ),
+                        ),
+
+                        const SizedBox(height: 20),
+
+                        // 4. Deadline Presets & Picker
+                        Text(
+                          'Tenggat Waktu',
+                          style: AppTextTheme.label(color: inkMuted),
+                        ),
+                        const SizedBox(height: 8),
+                        _buildDeadlineSection(
                           isDark: isDark,
                           ink: ink,
                           inkMuted: inkMuted,
                         ),
-                        loading: () => const SizedBox(
-                          height: 36,
-                          child: Center(
-                            child: SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            ),
-                          ),
+
+                        const SizedBox(height: 20),
+
+                        // 5. Priority Selector
+                        Text(
+                          'Prioritas',
+                          style: AppTextTheme.label(color: inkMuted),
                         ),
-                        error: (_, __) => Text(
-                          'Gagal memuat mata pelajaran',
-                          style: AppTextTheme.meta(color: AppColors.ember),
+                        const SizedBox(height: 8),
+                        _buildPrioritySelector(
+                          isDark: isDark,
+                          ink: ink,
+                          inkMuted: inkMuted,
                         ),
-                      ),
 
-                      const SizedBox(height: 20),
+                        const SizedBox(height: 20),
 
-                      // 4. Deadline Presets & Picker
-                      Text(
-                        'Tenggat Waktu',
-                        style: AppTextTheme.label(color: inkMuted),
-                      ),
-                      const SizedBox(height: 8),
-                      _buildDeadlineSection(
-                        isDark: isDark,
-                        ink: ink,
-                        inkMuted: inkMuted,
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // 5. Priority Selector
-                      Text(
-                        'Prioritas',
-                        style: AppTextTheme.label(color: inkMuted),
-                      ),
-                      const SizedBox(height: 8),
-                      _buildPrioritySelector(
-                        isDark: isDark,
-                        ink: ink,
-                        inkMuted: inkMuted,
-                      ),
-
-                      const SizedBox(height: 20),
-
-                      // 6. Subtask Checklist
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            'Sub-tugas (Checklist)',
-                            style: AppTextTheme.label(color: inkMuted),
-                          ),
-                          if (_subtasks.isNotEmpty) ...[
-                            const SizedBox(width: 6),
+                        // 6. Subtask Checklist
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
                             Text(
-                              '(${_subtasks.where((s) => s.isDone).length}/${_subtasks.length})',
-                              style: AppTextTheme.meta(color: inkMuted),
+                              'Sub-tugas (Checklist)',
+                              style: AppTextTheme.label(color: inkMuted),
                             ),
+                            if (_subtasks.isNotEmpty) ...[
+                              const SizedBox(width: 6),
+                              Text(
+                                '(${_subtasks.where((s) => s.isDone).length}/${_subtasks.length})',
+                                style: AppTextTheme.meta(color: inkMuted),
+                              ),
+                            ],
                           ],
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      _buildSubtasksSection(
-                        isDark: isDark,
-                        ink: ink,
-                        inkMuted: inkMuted,
-                      ),
+                        ),
+                        const SizedBox(height: 8),
+                        _buildSubtasksSection(
+                          isDark: isDark,
+                          ink: ink,
+                          inkMuted: inkMuted,
+                        ),
 
-                      const SizedBox(height: 20),
+                        const SizedBox(height: 20),
 
-                      // 7. Reminder Selector
-                      Row(
-                        children: [
-                          Icon(
-                            PhosphorIconsRegular.bell,
-                            size: 16,
-                            color: _selectedDueAt == null
-                                ? inkMuted.withValues(alpha: 0.4)
-                                : AppColors.ember,
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            'Pengingat',
-                            style: AppTextTheme.label(
+                        // 7. Reminder Selector
+                        Row(
+                          children: [
+                            Icon(
+                              PhosphorIconsRegular.bell,
+                              size: 16,
                               color: _selectedDueAt == null
                                   ? inkMuted.withValues(alpha: 0.4)
-                                  : inkMuted,
+                                  : AppColors.ember,
                             ),
-                          ),
-                          if (_selectedDueAt == null) ...[
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                '(atur tenggat terlebih dahulu)',
-                                overflow: TextOverflow.ellipsis,
-                                style: AppTextTheme.meta(
-                                  color: inkMuted.withValues(alpha: 0.5),
-                                ),
+                            const SizedBox(width: 6),
+                            Text(
+                              'Pengingat',
+                              style: AppTextTheme.label(
+                                color: _selectedDueAt == null
+                                    ? inkMuted.withValues(alpha: 0.4)
+                                    : inkMuted,
                               ),
                             ),
-                          ],
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      _buildReminderSelector(
-                        isDark: isDark,
-                        ink: ink,
-                        inkMuted: inkMuted,
-                      ),
-
-                      const SizedBox(height: 28),
-
-                      // 8. Submit Button
-                      SizedBox(
-                        height: 52,
-                        child: ElevatedButton(
-                          onPressed: _isSaving ? null : _saveTask,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.ember,
-                            foregroundColor: Colors.white,
-                            disabledBackgroundColor:
-                                AppColors.ember.withValues(alpha: 0.4),
-                            elevation: 0,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(16),
-                            ),
-                          ),
-                          child: _isSaving
-                              ? const SizedBox(
-                                  width: 24,
-                                  height: 24,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2.5,
-                                    color: Colors.white,
+                            if (_selectedDueAt == null) ...[
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  '(atur tenggat terlebih dahulu)',
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextTheme.meta(
+                                    color: inkMuted.withValues(alpha: 0.5),
                                   ),
-                                )
-                              : Text(
-                                  _isEditing ? 'Perbarui Tugas' : 'Simpan Tugas',
-                                  style: AppTextTheme.label(color: Colors.white)
-                                      .copyWith(fontWeight: FontWeight.w600),
                                 ),
+                              ),
+                            ],
+                          ],
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 8),
+                        _buildReminderSelector(
+                          isDark: isDark,
+                          ink: ink,
+                          inkMuted: inkMuted,
+                        ),
+
+                        const SizedBox(height: 28),
+
+                        // 8. Submit Button
+                        SizedBox(
+                          height: 52,
+                          child: ElevatedButton(
+                            onPressed: _isSaving ? null : _saveTask,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.ember,
+                              foregroundColor: Colors.white,
+                              disabledBackgroundColor:
+                                  AppColors.ember.withValues(alpha: 0.4),
+                              elevation: 0,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            child: _isSaving
+                                ? const SizedBox(
+                                    width: 24,
+                                    height: 24,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2.5,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : Text(
+                                    _isEditing
+                                        ? 'Perbarui Tugas'
+                                        : 'Simpan Tugas',
+                                    style: AppTextTheme.label(
+                                            color: Colors.white)
+                                        .copyWith(fontWeight: FontWeight.w600),
+                                  ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
               ),
-            ),
             ],
           ),
         ),
@@ -953,9 +961,8 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
                           style: AppTextTheme.body(
                             color: item.isDone ? inkMuted : ink,
                           ).copyWith(
-                            decoration: item.isDone
-                                ? TextDecoration.lineThrough
-                                : null,
+                            decoration:
+                                item.isDone ? TextDecoration.lineThrough : null,
                           ),
                         ),
                       ),
@@ -1314,13 +1321,13 @@ class _CustomReminderDialogState extends State<_CustomReminderDialog> {
               const SizedBox(width: 10),
               DropdownButton<_ReminderUnit>(
                 value: _unit,
-                dropdownColor:
-                    isDark ? const Color(0xFF1E232B) : Colors.white,
+                dropdownColor: isDark ? const Color(0xFF1E232B) : Colors.white,
                 items: _ReminderUnit.values
                     .map(
                       (u) => DropdownMenuItem(
                         value: u,
-                        child: Text(u.label, style: AppTextTheme.body(color: ink)),
+                        child:
+                            Text(u.label, style: AppTextTheme.body(color: ink)),
                       ),
                     )
                     .toList(),
@@ -1408,7 +1415,9 @@ class _SubjectChip extends StatelessWidget {
               style: AppTextTheme.label(
                 color: isSelected
                     ? (isDark ? Colors.white : Colors.black87)
-                    : (isDark ? AppColors.inkMutedDark : AppColors.inkMutedLight),
+                    : (isDark
+                        ? AppColors.inkMutedDark
+                        : AppColors.inkMutedLight),
               ),
             ),
           ],
@@ -1487,7 +1496,8 @@ class _PriorityOption extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final activeColor = isUrgent ? AppColors.ember : (isDark ? Colors.white : Colors.black87);
+    final activeColor =
+        isUrgent ? AppColors.ember : (isDark ? Colors.white : Colors.black87);
 
     return InkWell(
       onTap: onTap,

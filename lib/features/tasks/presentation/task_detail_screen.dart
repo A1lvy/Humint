@@ -48,15 +48,15 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     _newSubtaskController.clear();
   }
 
-  void _onToggleSubtask(Subtask subtask, Task parentTask, List<Subtask> allSubtasks) async {
+  void _onToggleSubtask(
+      Subtask subtask, Task parentTask, List<Subtask> allSubtasks) async {
     final repo = ref.read(taskRepositoryProvider);
     final updated = await repo.toggleSubtask(subtask.id);
 
     // Check if ALL subtasks are now completed and parent task is not yet done
     if (!parentTask.isDone && updated.isDone) {
-      final allOthersDone = allSubtasks
-          .where((s) => s.id != subtask.id)
-          .every((s) => s.isDone);
+      final allOthersDone =
+          allSubtasks.where((s) => s.id != subtask.id).every((s) => s.isDone);
 
       if (allOthersDone && mounted) {
         ScaffoldMessenger.of(context).clearSnackBars();
@@ -171,7 +171,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         actions: [
           taskAsync.when(
             data: (task) {
-              if (task == null || task.isDeleted) return const SizedBox.shrink();
+              if (task == null || task.isDeleted) {
+                return const SizedBox.shrink();
+              }
               return Row(
                 children: [
                   IconButton(
@@ -342,8 +344,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               Text(
                 task.title,
                 style: AppTextTheme.title(color: ink).copyWith(
-                  decoration:
-                      task.isDone ? TextDecoration.lineThrough : null,
+                  decoration: task.isDone ? TextDecoration.lineThrough : null,
                 ),
               ),
 
@@ -618,8 +619,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               ),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  task.isDone ? inkMuted.withValues(alpha: 0.8) : AppColors.ember,
+              backgroundColor: task.isDone
+                  ? inkMuted.withValues(alpha: 0.8)
+                  : AppColors.ember,
               foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(

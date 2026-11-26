@@ -389,8 +389,8 @@ class _SubjectsScreenState extends ConsumerState<SubjectsScreen> {
                                     width: 14,
                                     height: 14,
                                     decoration: BoxDecoration(
-                                      color: subject.color
-                                          .withValues(alpha: 0.4),
+                                      color:
+                                          subject.color.withValues(alpha: 0.4),
                                       shape: BoxShape.circle,
                                     ),
                                   ),
@@ -401,8 +401,7 @@ class _SubjectsScreenState extends ConsumerState<SubjectsScreen> {
                                       style: AppTextTheme.body(
                                         color: inkMuted,
                                       ).copyWith(
-                                        decoration:
-                                            TextDecoration.lineThrough,
+                                        decoration: TextDecoration.lineThrough,
                                       ),
                                     ),
                                   ),

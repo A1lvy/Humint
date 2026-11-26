@@ -146,7 +146,9 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
       await subjectRepo.seedForMajor(_selectedMajor);
 
       // 2. Mark onboarding as complete in SharedPreferences
-      await ref.read(onboardingProvider.notifier).complete(major: _selectedMajor);
+      await ref
+          .read(onboardingProvider.notifier)
+          .complete(major: _selectedMajor);
 
       // 3. Navigate to Dashboard
       if (mounted) {
@@ -215,7 +217,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                 physics: const BouncingScrollPhysics(),
                 onPageChanged: (page) => setState(() => _currentPage = page),
                 children: [
-                  _buildWelcomeStep(ink: ink, inkMuted: inkMuted, isDark: isDark),
+                  _buildWelcomeStep(
+                      ink: ink, inkMuted: inkMuted, isDark: isDark),
                   _buildMajorStep(ink: ink, inkMuted: inkMuted, isDark: isDark),
                 ],
               ),
@@ -250,7 +253,8 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
                         )
                       : Text(
                           _currentPage == 0 ? 'Lanjutkan' : 'Mulai Belajar',
-                          style: AppTextTheme.label(color: Colors.white).copyWith(
+                          style:
+                              AppTextTheme.label(color: Colors.white).copyWith(
                             fontWeight: FontWeight.w600,
                             fontSize: 16,
                           ),

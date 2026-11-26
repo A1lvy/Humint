@@ -140,7 +140,8 @@ void main() {
     test('computeTriggerTime returns null for missing or past reminders', () {
       final now = DateTime(2026, 11, 26, 12, 0);
 
-      expect(NotificationService.computeTriggerTime(null, 60, now: now), isNull);
+      expect(
+          NotificationService.computeTriggerTime(null, 60, now: now), isNull);
       expect(
         NotificationService.computeTriggerTime(
           now.add(const Duration(hours: 2)),
@@ -266,7 +267,8 @@ void main() {
       expect(tappedId, 't1');
     });
 
-    test('falls back to inexact alarm when exact permission is denied or throws',
+    test(
+        'falls back to inexact alarm when exact permission is denied or throws',
         () async {
       backend.exactAllowed = false;
       await service.initialize();
@@ -339,7 +341,8 @@ void main() {
       await db.close();
     });
 
-    test('schedules on create, cancels on done/delete, reschedules on undo/restore',
+    test(
+        'schedules on create, cancels on done/delete, reschedules on undo/restore',
         () async {
       final subject = await subjectRepo.create(
         name: 'Informatika',

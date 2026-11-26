@@ -81,7 +81,9 @@ void main() {
       expect(stats.completedTasks, 1);
     });
 
-    test('strictly excludes tasks without deadline (dueAt == null) from on-time rate and streak', () {
+    test(
+        'strictly excludes tasks without deadline (dueAt == null) from on-time rate and streak',
+        () {
       final refDate = DateTime(2026, 5, 15, 12, 0);
       final tasks = [
         // Completed task WITHOUT deadline
@@ -153,8 +155,11 @@ void main() {
       expect(stats.currentStreak, 3);
     });
 
-    test('retains streak from yesterday if student has not completed task today yet', () {
-      final refDate = DateTime(2026, 5, 15, 12, 0); // Today is May 15, no completions yet
+    test(
+        'retains streak from yesterday if student has not completed task today yet',
+        () {
+      final refDate =
+          DateTime(2026, 5, 15, 12, 0); // Today is May 15, no completions yet
       final tasks = [
         // Completed on-time yesterday (May 14)
         makeTask(
@@ -179,7 +184,8 @@ void main() {
       expect(stats.currentStreak, 2);
     });
 
-    test('streak is 0 if broken (no on-time completion today or yesterday)', () {
+    test('streak is 0 if broken (no on-time completion today or yesterday)',
+        () {
       final refDate = DateTime(2026, 5, 15, 12, 0);
       final tasks = [
         // Completed on-time 2 days ago (May 13), but May 14 and 15 were empty
@@ -201,9 +207,11 @@ void main() {
 
     test('calculates per-subject task progress accurately', () {
       final tasks = [
-        makeTask(id: '1', subjectId: 'sub-1', completedAt: DateTime.utc(2026, 5, 1)),
+        makeTask(
+            id: '1', subjectId: 'sub-1', completedAt: DateTime.utc(2026, 5, 1)),
         makeTask(id: '2', subjectId: 'sub-1', completedAt: null),
-        makeTask(id: '3', subjectId: 'sub-2', completedAt: DateTime.utc(2026, 5, 1)),
+        makeTask(
+            id: '3', subjectId: 'sub-2', completedAt: DateTime.utc(2026, 5, 1)),
       ];
 
       final stats = ProductivityCalculator.calculate(

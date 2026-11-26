@@ -106,8 +106,7 @@ abstract final class ProductivityCalculator {
 
     // Strict rule: Tasks without deadlines (dueAt == null) must be strictly
     // excluded from on-time percentage and streak calculations.
-    final deadlineTasksList =
-        nonDeleted.where((t) => t.dueAt != null).toList();
+    final deadlineTasksList = nonDeleted.where((t) => t.dueAt != null).toList();
     final deadlineTasksCount = deadlineTasksList.length;
 
     final onTimeCompletedList = deadlineTasksList.where((t) {
@@ -116,9 +115,8 @@ abstract final class ProductivityCalculator {
     }).toList();
     final onTimeTasksCount = onTimeCompletedList.length;
 
-    final onTimeRate = deadlineTasksCount == 0
-        ? 0.0
-        : onTimeTasksCount / deadlineTasksCount;
+    final onTimeRate =
+        deadlineTasksCount == 0 ? 0.0 : onTimeTasksCount / deadlineTasksCount;
 
     // ── Streak Calculation ───────────────────────────────────────────────────
     // A day is active if at least one deadline task was completed on time.

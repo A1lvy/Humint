@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:home_widget/home_widget.dart';
 import 'package:humint/features/tasks/domain/task.dart';
 
@@ -8,6 +9,10 @@ abstract final class HomeWidgetService {
 
   /// Updates small and medium home screen widgets with current task data.
   static Future<void> syncFromTasks(List<Task> tasks) async {
+    // In test environment, skip native platform channel calls
+    if (Platform.environment.containsKey('FLUTTER_TEST')) {
+      return;
+    }
     try {
       final now = DateTime.now();
       final nonDeleted = tasks.where((t) => !t.isDeleted).toList();

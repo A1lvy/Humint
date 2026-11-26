@@ -39,7 +39,8 @@ class SettingsScreen extends ConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('Cadangan data berhasil disiapkan untuk dibagikan'),
+            content:
+                const Text('Cadangan data berhasil disiapkan untuk dibagikan'),
             behavior: SnackBarBehavior.floating,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
@@ -107,9 +108,11 @@ class SettingsScreen extends ConsumerWidget {
               // ── Section 1: Tampilan & Tema ──────────────────────────────
               _buildSectionHeader('TAMPILAN & TEMA', inkMuted),
               const SizedBox(height: 10.0),
-              _buildThemeSelector(context, ref, settings.themeMode, isDark, ink, inkMuted),
+              _buildThemeSelector(
+                  context, ref, settings.themeMode, isDark, ink, inkMuted),
               const SizedBox(height: 12.0),
-              _buildReduceGlassTile(ref, settings.reduceGlass, isDark, ink, inkMuted),
+              _buildReduceGlassTile(
+                  ref, settings.reduceGlass, isDark, ink, inkMuted),
               const SizedBox(height: 28.0),
 
               // ── Section 2: Akademik ─────────────────────────────────────
@@ -134,7 +137,8 @@ class SettingsScreen extends ConsumerWidget {
                 icon: PhosphorIconsRegular.export,
                 iconColor: AppColors.subjectSage,
                 title: 'Ekspor Cadangan (JSON)',
-                subtitle: 'Simpan seluruh tugas dan mata pelajaran ke berkas JSON',
+                subtitle:
+                    'Simpan seluruh tugas dan mata pelajaran ke berkas JSON',
                 isDark: isDark,
                 ink: ink,
                 inkMuted: inkMuted,
@@ -180,11 +184,13 @@ class SettingsScreen extends ConsumerWidget {
         children: [
           Row(
             children: [
-              const Icon(PhosphorIconsRegular.paintBrushBroad, size: 18, color: AppColors.ember),
+              const Icon(PhosphorIconsRegular.paintBrushBroad,
+                  size: 18, color: AppColors.ember),
               const SizedBox(width: 8.0),
               Text(
                 'Mode Tema',
-                style: AppTextTheme.taskTitle(color: ink).copyWith(fontSize: 15),
+                style:
+                    AppTextTheme.taskTitle(color: ink).copyWith(fontSize: 15),
               ),
             ],
           ),
@@ -197,7 +203,9 @@ class SettingsScreen extends ConsumerWidget {
                 isSelected: currentMode == ThemeMode.system,
                 isDark: isDark,
                 ink: ink,
-                onTap: () => ref.read(settingsProvider.notifier).setThemeMode(ThemeMode.system),
+                onTap: () => ref
+                    .read(settingsProvider.notifier)
+                    .setThemeMode(ThemeMode.system),
               ),
               const SizedBox(width: 8.0),
               _ThemeOptionButton(
@@ -206,7 +214,9 @@ class SettingsScreen extends ConsumerWidget {
                 isSelected: currentMode == ThemeMode.light,
                 isDark: isDark,
                 ink: ink,
-                onTap: () => ref.read(settingsProvider.notifier).setThemeMode(ThemeMode.light),
+                onTap: () => ref
+                    .read(settingsProvider.notifier)
+                    .setThemeMode(ThemeMode.light),
               ),
               const SizedBox(width: 8.0),
               _ThemeOptionButton(
@@ -215,7 +225,9 @@ class SettingsScreen extends ConsumerWidget {
                 isSelected: currentMode == ThemeMode.dark,
                 isDark: isDark,
                 ink: ink,
-                onTap: () => ref.read(settingsProvider.notifier).setThemeMode(ThemeMode.dark),
+                onTap: () => ref
+                    .read(settingsProvider.notifier)
+                    .setThemeMode(ThemeMode.dark),
               ),
             ],
           ),
@@ -239,7 +251,8 @@ class SettingsScreen extends ConsumerWidget {
           Container(
             padding: const EdgeInsets.all(8.0),
             decoration: BoxDecoration(
-              color: (reduceGlass ? AppColors.ember : inkMuted).withValues(alpha: 0.12),
+              color: (reduceGlass ? AppColors.ember : inkMuted)
+                  .withValues(alpha: 0.12),
               shape: BoxShape.circle,
             ),
             child: Icon(
@@ -255,12 +268,14 @@ class SettingsScreen extends ConsumerWidget {
               children: [
                 Text(
                   'Kurangi efek kaca',
-                  style: AppTextTheme.taskTitle(color: ink).copyWith(fontSize: 15),
+                  style:
+                      AppTextTheme.taskTitle(color: ink).copyWith(fontSize: 15),
                 ),
                 const SizedBox(height: 2.0),
                 Text(
                   'Ganti efek blur kaca dengan latar polos semi-transparan untuk efisiensi baterai & performa.',
-                  style: AppTextTheme.meta(color: inkMuted).copyWith(fontSize: 11),
+                  style:
+                      AppTextTheme.meta(color: inkMuted).copyWith(fontSize: 11),
                 ),
               ],
             ),
@@ -313,12 +328,14 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     Text(
                       title,
-                      style: AppTextTheme.taskTitle(color: ink).copyWith(fontSize: 15),
+                      style: AppTextTheme.taskTitle(color: ink)
+                          .copyWith(fontSize: 15),
                     ),
                     const SizedBox(height: 2.0),
                     Text(
                       subtitle,
-                      style: AppTextTheme.meta(color: inkMuted).copyWith(fontSize: 11),
+                      style: AppTextTheme.meta(color: inkMuted)
+                          .copyWith(fontSize: 11),
                     ),
                   ],
                 ),
@@ -368,14 +385,18 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const Spacer(),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
                 decoration: BoxDecoration(
-                  color: isDark ? const Color(0x1AFFFFFF) : const Color(0x0F000000),
+                  color: isDark
+                      ? const Color(0x1AFFFFFF)
+                      : const Color(0x0F000000),
                   borderRadius: BorderRadius.circular(8.0),
                 ),
                 child: Text(
                   'v0.1.0+1',
-                  style: AppTextTheme.meta(color: inkMuted).copyWith(fontSize: 11),
+                  style:
+                      AppTextTheme.meta(color: inkMuted).copyWith(fontSize: 11),
                 ),
               ),
             ],
@@ -394,7 +415,8 @@ class SettingsScreen extends ConsumerWidget {
               context: context,
               applicationName: 'Humint',
               applicationVersion: '0.1.0+1',
-              applicationLegalese: '© 2026 Humint Open Source Project. Berlisensi MIT.',
+              applicationLegalese:
+                  '© 2026 Humint Open Source Project. Berlisensi MIT.',
             ),
             child: Row(
               children: [

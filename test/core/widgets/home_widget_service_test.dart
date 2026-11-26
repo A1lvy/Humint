@@ -25,7 +25,8 @@ void main() {
   }
 
   group('HomeWidgetService Tests', () {
-    test('syncFromTasks runs smoothly without throwing in test environment', () async {
+    test('syncFromTasks runs smoothly without throwing in test environment',
+        () async {
       final now = DateTime.now();
       final tasks = [
         makeTask(
@@ -36,7 +37,8 @@ void main() {
         makeTask(
           id: '2',
           title: 'Tugas Terlambat',
-          dueAt: DateTime(now.year, now.month, now.day).subtract(const Duration(days: 1)),
+          dueAt: DateTime(now.year, now.month, now.day)
+              .subtract(const Duration(days: 1)),
         ),
         makeTask(
           id: '3',
