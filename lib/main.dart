@@ -6,6 +6,7 @@ import 'package:humint/core/notifications/notification_service.dart';
 import 'package:humint/core/routing/app_router.dart';
 import 'package:humint/core/theme/app_theme.dart';
 import 'package:humint/features/onboarding/data/onboarding_provider.dart';
+import 'package:humint/features/settings/data/settings_provider.dart';
 import 'package:humint/features/subjects/data/subject_providers.dart';
 import 'package:humint/features/tasks/data/task_providers.dart';
 import 'package:humint/l10n/app_localizations.dart';
@@ -104,13 +105,23 @@ class _HumintAppState extends ConsumerState<HumintApp>
 
   @override
   Widget build(BuildContext context) {
+    final settings = ref.watch(settingsProvider);
+
     return MaterialApp.router(
       title: 'Humint',
       debugShowCheckedModeBanner: false,
       routerConfig: _router,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
-      themeMode: ThemeMode.system,
+      themeMode: settings.themeMode,
+      builder: (context, child) {
+        return MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            disableAnimations: settings.reduceGlass,
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
       locale: const Locale('id', 'ID'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,

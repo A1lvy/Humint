@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:humint/core/routing/app_router.dart';
 import 'package:humint/core/theme/app_colors.dart';
 import 'package:humint/core/theme/app_text_theme.dart';
 import 'package:humint/core/utils/human_time.dart';
@@ -305,6 +306,15 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                           ),
                         ],
                       ),
+                    ),
+                    IconButton(
+                      icon: Icon(
+                        PhosphorIconsRegular.gearSix,
+                        color: inkMuted,
+                        size: 22,
+                      ),
+                      tooltip: 'Pengaturan',
+                      onPressed: () => context.push(AppRoutes.settings),
                     ),
                   ],
                 ),

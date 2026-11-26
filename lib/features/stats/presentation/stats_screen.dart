@@ -2,6 +2,8 @@ import 'dart:math' as math;
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:humint/core/routing/app_router.dart';
 import 'package:humint/core/theme/app_colors.dart';
 import 'package:humint/core/theme/app_text_theme.dart';
 import 'package:humint/core/theme/glass_tokens.dart';
@@ -143,14 +145,36 @@ class StatsScreen extends ConsumerWidget {
         children: [
           const SizedBox(height: 24.0),
           // ── Header ───────────────────────────────────────────────────────────
-          Text(
-            'Statistik Belajar',
-            style: AppTextTheme.title(color: ink),
-          ),
-          const SizedBox(height: 4.0),
-          Text(
-            'Ringkasan produktivitas & progres akademik',
-            style: AppTextTheme.body(color: inkMuted),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Statistik Belajar',
+                      style: AppTextTheme.title(color: ink),
+                    ),
+                    const SizedBox(height: 4.0),
+                    Text(
+                      'Ringkasan produktivitas & progres akademik',
+                      style: AppTextTheme.body(color: inkMuted),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                icon: Icon(
+                  PhosphorIconsRegular.gearSix,
+                  color: inkMuted,
+                  size: 22,
+                ),
+                tooltip: 'Pengaturan',
+                onPressed: () => context.push(AppRoutes.settings),
+              ),
+            ],
           ),
           const SizedBox(height: 20.0),
 

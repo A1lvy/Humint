@@ -1,6 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:humint/core/database/app_database.dart';
 import 'package:humint/core/notifications/notification_service.dart';
+import 'package:humint/core/widgets/home_widget_service.dart';
 import 'package:humint/features/tasks/domain/subtask.dart';
 import 'package:humint/features/tasks/domain/task.dart';
 import 'package:humint/features/tasks/domain/task_repository.dart';
@@ -35,6 +36,16 @@ class LocalTaskRepository implements TaskRepository {
     }
     final subjectName = await _getSubjectName(task.subjectId);
     await scheduler.scheduleForTask(task, subjectName: subjectName);
+  }
+
+  Future<void> _syncWidgets() async {
+    try {
+      final rows = await (_db.select(_db.tasksTable)
+            ..where((t) => t.deletedAt.isNull()))
+          .get();
+      final tasks = rows.map(_taskFromRow).toList();
+      await HomeWidgetService.syncFromTasks(tasks);
+    } catch (_) {}
   }
 
   // ── Mappers ──────────────────────────────────────────────────────────────
@@ -171,6 +182,7 @@ class LocalTaskRepository implements TaskRepository {
     await _db.into(_db.tasksTable).insert(companion);
     final created = (await getById(id))!;
     await _syncNotification(created);
+    await _syncWidgets();
     return created;
   }
 
@@ -196,6 +208,7 @@ class LocalTaskRepository implements TaskRepository {
     );
 
     await _syncNotification(updated);
+    await _syncWidgets();
     return updated;
   }
 
@@ -210,6 +223,7 @@ class LocalTaskRepository implements TaskRepository {
     );
     final task = (await getById(id))!;
     await _scheduler?.cancelForTask(task.notificationId);
+    await _syncWidgets();
     return task;
   }
 
@@ -224,6 +238,7 @@ class LocalTaskRepository implements TaskRepository {
     );
     final task = (await getById(id))!;
     await _syncNotification(task);
+    await _syncWidgets();
     return task;
   }
 
@@ -240,6 +255,7 @@ class LocalTaskRepository implements TaskRepository {
     if (existing != null) {
       await _scheduler?.cancelForTask(existing.notificationId);
     }
+    await _syncWidgets();
   }
 
   @override
@@ -255,6 +271,7 @@ class LocalTaskRepository implements TaskRepository {
     if (restored != null) {
       await _syncNotification(restored);
     }
+    await _syncWidgets();
   }
 
   @override
