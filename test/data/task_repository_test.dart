@@ -207,5 +207,17 @@ void main() {
       expect(exported.length, 3);
       expect(exported.first['title'], isNotNull);
     });
+
+    test('watchTask emits live updates when task is modified', () async {
+      final task = await taskRepo.create(title: 'Tugas Awal');
+
+      final initial = await taskRepo.watchTask(task.id).first;
+      expect(initial?.title, 'Tugas Awal');
+      expect(initial?.isDone, isFalse);
+
+      await taskRepo.markDone(task.id);
+      final updated = await taskRepo.watchTask(task.id).first;
+      expect(updated?.isDone, isTrue);
+    });
   });
 }

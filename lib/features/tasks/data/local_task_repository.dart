@@ -136,6 +136,13 @@ class LocalTaskRepository implements TaskRepository {
   }
 
   @override
+  Stream<Task?> watchTask(String id) {
+    return (_db.select(_db.tasksTable)..where((t) => t.id.equals(id)))
+        .watchSingleOrNull()
+        .map((row) => row != null ? _taskFromRow(row) : null);
+  }
+
+  @override
   Stream<List<Task>> search(String query) {
     final pattern = '%${query.toLowerCase()}%';
     return (_db.select(_db.tasksTable)

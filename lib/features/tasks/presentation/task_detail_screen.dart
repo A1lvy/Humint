@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:humint/core/notifications/notification_service.dart';
+import 'package:humint/core/routing/app_router.dart';
 import 'package:humint/core/theme/app_colors.dart';
 import 'package:humint/core/theme/app_text_theme.dart';
 import 'package:humint/core/theme/glass_tokens.dart';
@@ -162,7 +163,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             color: ink,
             size: 24,
           ),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
         ),
         title: Text(
           'Detail Tugas',
@@ -222,7 +229,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   description:
                       'Tugas ini mungkin telah dihapus atau ID tidak valid.',
                   action: ElevatedButton(
-                    onPressed: () => context.pop(),
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go(AppRoutes.home);
+                      }
+                    },
                     child: const Text('Kembali'),
                   ),
                 ),
@@ -328,7 +341,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   ] else ...[
                     Expanded(
                       child: Text(
-                        'Tanpa Mapel',
+                        'Tanpa Mata Pelajaran',
                         style: AppTextTheme.label(color: inkMuted),
                       ),
                     ),
@@ -368,6 +381,14 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   child: Text(
                     task.note!,
                     style: AppTextTheme.body(color: ink),
+                  ),
+                ),
+              ] else ...[
+                const SizedBox(height: 10),
+                Text(
+                  'Tidak ada catatan tambahan.',
+                  style: AppTextTheme.meta(
+                    color: inkMuted.withValues(alpha: 0.6),
                   ),
                 ),
               ],

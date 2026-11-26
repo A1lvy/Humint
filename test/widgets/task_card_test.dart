@@ -49,9 +49,11 @@ void main() {
       expect(find.byType(GlassBead), findsOneWidget);
     });
 
-    testWidgets('triggers onToggleDone when GlassBead is tapped',
+    testWidgets(
+        'triggers onToggleDone when GlassBead is tapped and does not trigger onTap',
         (tester) async {
       bool toggled = false;
+      bool tapped = false;
 
       await tester.pumpWidget(
         MaterialApp(
@@ -60,6 +62,7 @@ void main() {
               task: sampleTask,
               onToggleDone: () => toggled = true,
               onDelete: () {},
+              onTap: () => tapped = true,
             ),
           ),
         ),
@@ -68,6 +71,7 @@ void main() {
       await tester.tap(find.byType(GlassBead));
       await tester.pump();
       expect(toggled, isTrue);
+      expect(tapped, isFalse);
     });
 
     testWidgets('triggers onTap when card body is tapped', (tester) async {

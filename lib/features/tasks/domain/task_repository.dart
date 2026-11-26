@@ -19,6 +19,9 @@ abstract class TaskRepository {
   /// Retrieve a task by its ID.
   Future<Task?> getById(String id);
 
+  /// Stream of a single task by its ID.
+  Stream<Task?> watchTask(String id);
+
   /// Search tasks by matching query in title or note.
   Stream<List<Task>> search(String query);
 

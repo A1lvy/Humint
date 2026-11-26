@@ -59,10 +59,10 @@ final subtasksProvider =
   return repository.watchSubtasks(taskId);
 });
 
-/// Future provider for fetching a task by ID.
-final taskByIdProvider = FutureProvider.family<Task?, String>((ref, id) {
+/// Stream provider for fetching and observing a task by ID in real-time.
+final taskByIdProvider = StreamProvider.family<Task?, String>((ref, id) {
   final repository = ref.watch(taskRepositoryProvider);
-  return repository.getById(id);
+  return repository.watchTask(id);
 });
 
 /// Future provider for counting active tasks per subject ID.
