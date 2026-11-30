@@ -1,7 +1,7 @@
 name: humint
 description: Task manager for Indonesian SMK students — Humint
 publish_to: 'none'
-version: 0.2.0+2
+version: 0.3.0+3
 
 environment:
   sdk: ^3.5.0

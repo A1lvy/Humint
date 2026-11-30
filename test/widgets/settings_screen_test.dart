@@ -27,7 +27,7 @@ void main() {
 
   setUp(() {
     SharedPreferences.setMockInitialValues({});
-    mockPackageInfo(version: '0.2.0', buildNumber: '2');
+    mockPackageInfo(version: '0.3.0', buildNumber: '3');
   });
 
   tearDown(() {
@@ -77,8 +77,8 @@ void main() {
 
     // Verify About Card displays dynamic version and build number
     expect(find.text('HUMINT'), findsOneWidget);
-    expect(find.text('v0.2.0'), findsOneWidget);
-    expect(find.text('Build 2'), findsOneWidget);
+    expect(find.text('v0.3.0'), findsOneWidget);
+    expect(find.text('Build 3'), findsOneWidget);
     expect(find.text('Lisensi Sumber Terbuka'), findsOneWidget);
   });
 
