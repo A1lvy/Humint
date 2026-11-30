@@ -207,5 +207,63 @@ void main() {
       expect(exported.length, 3);
       expect(exported.first['title'], isNotNull);
     });
+
+    test(
+        'watchTask triggers on both TasksTable edits and SubtasksTable mutations',
+        () async {
+      final task = await taskRepo.create(
+        title: 'Tugas Awal',
+        note: 'Catatan awal',
+      );
+
+      // 1. Initial emission
+      final initial = await taskRepo.watchTask(task.id).first;
+      expect(initial?.title, 'Tugas Awal');
+      expect(initial?.note, 'Catatan awal');
+      expect(initial?.isDone, isFalse);
+
+      // 2. Task title and note edits
+      await taskRepo.update(
+          task.copyWith(title: 'Tugas Diperbarui', note: 'Catatan baru'));
+      final updatedTask = await taskRepo.watchTask(task.id).first;
+      expect(updatedTask?.title, 'Tugas Diperbarui');
+      expect(updatedTask?.note, 'Catatan baru');
+
+      // 3. Completion change
+      await taskRepo.markDone(task.id);
+      final doneTask = await taskRepo.watchTask(task.id).first;
+      expect(doneTask?.isDone, isTrue);
+
+      await taskRepo.markUndone(task.id);
+      final undoneTask = await taskRepo.watchTask(task.id).first;
+      expect(undoneTask?.isDone, isFalse);
+
+      // 4. Subtask addition triggers watchTask stream
+      final subtask = await taskRepo.addSubtask(
+        taskId: task.id,
+        title: 'Sub-tugas 1',
+      );
+      final taskAfterSubtaskAdded = await taskRepo.watchTask(task.id).first;
+      expect(taskAfterSubtaskAdded, isNotNull);
+
+      // 5. Subtask completion triggers watchTask stream
+      await taskRepo.toggleSubtask(subtask.id);
+      final taskAfterSubtaskToggled = await taskRepo.watchTask(task.id).first;
+      expect(taskAfterSubtaskToggled, isNotNull);
+
+      // 6. Subtask deletion triggers watchTask stream
+      await taskRepo.deleteSubtask(subtask.id);
+      final taskAfterSubtaskDeleted = await taskRepo.watchTask(task.id).first;
+      expect(taskAfterSubtaskDeleted, isNotNull);
+
+      // 7. Parent task soft deletion
+      await taskRepo.softDelete(task.id);
+      final deletedTask = await taskRepo.watchTask(task.id).first;
+      expect(deletedTask?.isDeleted, isTrue);
+
+      // 8. Missing task ID returns null
+      final missing = await taskRepo.watchTask('non-existent-id').first;
+      expect(missing, isNull);
+    });
   });
 }

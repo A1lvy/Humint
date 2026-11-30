@@ -1,5 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:humint/core/database/app_database.dart';
+import 'package:humint/core/notifications/notification_service.dart';
+import 'package:humint/core/widgets/home_widget_database_sync.dart';
 import 'package:humint/features/tasks/domain/subtask.dart';
 import 'package:humint/features/tasks/domain/task.dart';
 import 'package:humint/features/tasks/domain/task_repository.dart';
@@ -7,10 +9,38 @@ import 'package:uuid/uuid.dart';
 
 /// Drift-backed implementation of [TaskRepository].
 class LocalTaskRepository implements TaskRepository {
-  LocalTaskRepository(this._db);
+  LocalTaskRepository(this._db, {NotificationScheduler? scheduler})
+      : _scheduler = scheduler;
 
   final AppDatabase _db;
+  final NotificationScheduler? _scheduler;
   static const _uuid = Uuid();
+
+  Future<String?> _getSubjectName(String? subjectId) async {
+    if (subjectId == null) return null;
+    final row = await (_db.select(_db.subjectsTable)
+          ..where((s) => s.id.equals(subjectId)))
+        .getSingleOrNull();
+    return row?.name;
+  }
+
+  Future<void> _syncNotification(Task task) async {
+    final scheduler = _scheduler;
+    if (scheduler == null) return;
+    if (task.isDone ||
+        task.isDeleted ||
+        task.dueAt == null ||
+        task.reminderOffsetMinutes == null) {
+      await scheduler.cancelForTask(task.notificationId);
+      return;
+    }
+    final subjectName = await _getSubjectName(task.subjectId);
+    await scheduler.scheduleForTask(task, subjectName: subjectName);
+  }
+
+  Future<void> _syncWidgets() async {
+    await HomeWidgetDatabaseSync.sync(_db);
+  }
 
   // ── Mappers ──────────────────────────────────────────────────────────────
 
@@ -42,8 +72,8 @@ class LocalTaskRepository implements TaskRepository {
     );
   }
 
-  int _generateNotificationId() {
-    return DateTime.now().millisecondsSinceEpoch % 2147483647;
+  int _generateNotificationId(String id) {
+    return NotificationService.notificationIdForTaskId(id);
   }
 
   // ── Queries ──────────────────────────────────────────────────────────────
@@ -100,6 +130,23 @@ class LocalTaskRepository implements TaskRepository {
   }
 
   @override
+  Stream<Task?> watchTask(String id) {
+    final query = _db.select(_db.tasksTable)..where((t) => t.id.equals(id));
+    final joined = query.join([
+      leftOuterJoin(
+        _db.subtasksTable,
+        _db.subtasksTable.taskId.equalsExp(_db.tasksTable.id),
+      ),
+    ]);
+
+    return joined.watch().map((rows) {
+      if (rows.isEmpty) return null;
+      final taskRow = rows.first.readTable(_db.tasksTable);
+      return _taskFromRow(taskRow);
+    });
+  }
+
+  @override
   Stream<List<Task>> search(String query) {
     final pattern = '%${query.toLowerCase()}%';
     return (_db.select(_db.tasksTable)
@@ -125,7 +172,7 @@ class LocalTaskRepository implements TaskRepository {
   }) async {
     final now = DateTime.now().toUtc();
     final id = _uuid.v4();
-    final notificationId = _generateNotificationId();
+    final notificationId = _generateNotificationId(id);
 
     final companion = TasksTableCompanion.insert(
       id: id,
@@ -144,7 +191,10 @@ class LocalTaskRepository implements TaskRepository {
     );
 
     await _db.into(_db.tasksTable).insert(companion);
-    return (await getById(id))!;
+    final created = (await getById(id))!;
+    await _syncNotification(created);
+    await _syncWidgets();
+    return created;
   }
 
   @override
@@ -168,6 +218,8 @@ class LocalTaskRepository implements TaskRepository {
       ),
     );
 
+    await _syncNotification(updated);
+    await _syncWidgets();
     return updated;
   }
 
@@ -180,7 +232,10 @@ class LocalTaskRepository implements TaskRepository {
         updatedAt: Value(now),
       ),
     );
-    return (await getById(id))!;
+    final task = (await getById(id))!;
+    await _scheduler?.cancelForTask(task.notificationId);
+    await _syncWidgets();
+    return task;
   }
 
   @override
@@ -192,18 +247,26 @@ class LocalTaskRepository implements TaskRepository {
         updatedAt: Value(now),
       ),
     );
-    return (await getById(id))!;
+    final task = (await getById(id))!;
+    await _syncNotification(task);
+    await _syncWidgets();
+    return task;
   }
 
   @override
   Future<void> softDelete(String id) async {
     final now = DateTime.now().toUtc();
+    final existing = await getById(id);
     await (_db.update(_db.tasksTable)..where((t) => t.id.equals(id))).write(
       TasksTableCompanion(
         deletedAt: Value(now),
         updatedAt: Value(now),
       ),
     );
+    if (existing != null) {
+      await _scheduler?.cancelForTask(existing.notificationId);
+    }
+    await _syncWidgets();
   }
 
   @override
@@ -215,6 +278,11 @@ class LocalTaskRepository implements TaskRepository {
         updatedAt: Value(now),
       ),
     );
+    final restored = await getById(id);
+    if (restored != null) {
+      await _syncNotification(restored);
+    }
+    await _syncWidgets();
   }
 
   @override

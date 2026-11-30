@@ -128,7 +128,8 @@ void main() {
       await cleanUp(tester);
     });
 
-    testWidgets('toggles subtask and prompts confirmation when all subtasks done',
+    testWidgets(
+        'toggles subtask and prompts confirmation when all subtasks done',
         (tester) async {
       tester.view.physicalSize = const Size(1170, 2532);
       tester.view.devicePixelRatio = 3.0;
@@ -158,7 +159,8 @@ void main() {
       expect(subtasksInDb.first.isDone, isTrue);
 
       // Confirmation SnackBar appears
-      expect(find.text('Semua sub-tugas beres. Tandai selesai?'), findsOneWidget);
+      expect(
+          find.text('Semua sub-tugas beres. Tandai selesai?'), findsOneWidget);
 
       await cleanUp(tester);
     });

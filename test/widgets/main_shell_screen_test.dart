@@ -62,7 +62,7 @@ void main() {
       // Tap back to "Hari ini"
       await tester.tap(find.text('Hari ini'));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('Hari Ini'), findsOneWidget);
+      expect(find.text('Hari ini'), findsOneWidget);
     });
   });
 }

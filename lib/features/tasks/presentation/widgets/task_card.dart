@@ -58,9 +58,7 @@ class TaskCard extends StatelessWidget {
       if (task.priority == Priority.important) 'Prioritas penting',
     ].join(', ');
 
-    Widget cardContent = GlassSurface(
-      variant: GlassVariant.card,
-      reduceGlass: reduceGlass,
+    final Widget cardBody = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -190,13 +188,21 @@ class TaskCard extends StatelessWidget {
       ),
     );
 
-    if (onTap != null) {
-      cardContent = GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTap: onTap,
-        child: cardContent,
-      );
-    }
+    final Widget cardContent = GlassSurface(
+      variant: GlassVariant.card,
+      reduceGlass: reduceGlass,
+      padding: EdgeInsets.zero,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22.0),
+          onTap: onTap,
+          splashColor: AppColors.ember.withValues(alpha: 0.12),
+          highlightColor: AppColors.ember.withValues(alpha: 0.05),
+          child: cardBody,
+        ),
+      ),
+    );
 
     // Dismissible with swipe gestures
     return Semantics(

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:humint/core/notifications/notification_service.dart';
+import 'package:humint/core/routing/app_router.dart';
 import 'package:humint/core/theme/app_colors.dart';
 import 'package:humint/core/theme/app_text_theme.dart';
 import 'package:humint/core/theme/glass_tokens.dart';
@@ -47,15 +49,15 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     _newSubtaskController.clear();
   }
 
-  void _onToggleSubtask(Subtask subtask, Task parentTask, List<Subtask> allSubtasks) async {
+  void _onToggleSubtask(
+      Subtask subtask, Task parentTask, List<Subtask> allSubtasks) async {
     final repo = ref.read(taskRepositoryProvider);
     final updated = await repo.toggleSubtask(subtask.id);
 
     // Check if ALL subtasks are now completed and parent task is not yet done
     if (!parentTask.isDone && updated.isDone) {
-      final allOthersDone = allSubtasks
-          .where((s) => s.id != subtask.id)
-          .every((s) => s.isDone);
+      final allOthersDone =
+          allSubtasks.where((s) => s.id != subtask.id).every((s) => s.isDone);
 
       if (allOthersDone && mounted) {
         ScaffoldMessenger.of(context).clearSnackBars();
@@ -137,13 +139,8 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
     }
   }
 
-  String _formatReminder(int? minutes) {
-    if (minutes == null) return 'Tidak ada pengingat';
-    if (minutes == 60) return '1 jam sebelum tenggat';
-    if (minutes == 180) return '3 jam sebelum tenggat';
-    if (minutes == 1440) return '1 hari sebelum tenggat';
-    return '$minutes menit sebelum tenggat';
-  }
+  String _formatReminder(int? minutes) =>
+      NotificationService.formatReminderOffset(minutes);
 
   @override
   Widget build(BuildContext context) {
@@ -166,7 +163,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
             color: ink,
             size: 24,
           ),
-          onPressed: () => context.pop(),
+          onPressed: () {
+            if (context.canPop()) {
+              context.pop();
+            } else {
+              context.go(AppRoutes.home);
+            }
+          },
         ),
         title: Text(
           'Detail Tugas',
@@ -175,7 +178,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
         actions: [
           taskAsync.when(
             data: (task) {
-              if (task == null || task.isDeleted) return const SizedBox.shrink();
+              if (task == null || task.isDeleted) {
+                return const SizedBox.shrink();
+              }
               return Row(
                 children: [
                   IconButton(
@@ -224,7 +229,13 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   description:
                       'Tugas ini mungkin telah dihapus atau ID tidak valid.',
                   action: ElevatedButton(
-                    onPressed: () => context.pop(),
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                      } else {
+                        context.go(AppRoutes.home);
+                      }
+                    },
                     child: const Text('Kembali'),
                   ),
                 ),
@@ -330,7 +341,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   ] else ...[
                     Expanded(
                       child: Text(
-                        'Tanpa Mapel',
+                        'Tanpa Mata Pelajaran',
                         style: AppTextTheme.label(color: inkMuted),
                       ),
                     ),
@@ -346,8 +357,7 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               Text(
                 task.title,
                 style: AppTextTheme.title(color: ink).copyWith(
-                  decoration:
-                      task.isDone ? TextDecoration.lineThrough : null,
+                  decoration: task.isDone ? TextDecoration.lineThrough : null,
                 ),
               ),
 
@@ -371,6 +381,14 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
                   child: Text(
                     task.note!,
                     style: AppTextTheme.body(color: ink),
+                  ),
+                ),
+              ] else ...[
+                const SizedBox(height: 10),
+                Text(
+                  'Tidak ada catatan tambahan.',
+                  style: AppTextTheme.meta(
+                    color: inkMuted.withValues(alpha: 0.6),
                   ),
                 ),
               ],
@@ -622,8 +640,9 @@ class _TaskDetailScreenState extends ConsumerState<TaskDetailScreen> {
               ),
             ),
             style: ElevatedButton.styleFrom(
-              backgroundColor:
-                  task.isDone ? inkMuted.withValues(alpha: 0.8) : AppColors.ember,
+              backgroundColor: task.isDone
+                  ? inkMuted.withValues(alpha: 0.8)
+                  : AppColors.ember,
               foregroundColor: Colors.white,
               elevation: 0,
               shape: RoundedRectangleBorder(

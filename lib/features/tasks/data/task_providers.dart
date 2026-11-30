@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:humint/core/database/database_provider.dart';
+import 'package:humint/core/notifications/notification_service.dart';
 import 'package:humint/features/tasks/data/local_task_repository.dart';
 import 'package:humint/features/tasks/domain/subtask.dart';
 import 'package:humint/features/tasks/domain/task.dart';
@@ -8,7 +9,8 @@ import 'package:humint/features/tasks/domain/task_repository.dart';
 /// Provider for [TaskRepository] contract.
 final taskRepositoryProvider = Provider<TaskRepository>((ref) {
   final db = ref.watch(databaseProvider);
-  return LocalTaskRepository(db);
+  final scheduler = ref.watch(notificationServiceProvider);
+  return LocalTaskRepository(db, scheduler: scheduler);
 });
 
 /// Currently selected subject ID filter (null = "Semua" / all subjects).
@@ -57,10 +59,10 @@ final subtasksProvider =
   return repository.watchSubtasks(taskId);
 });
 
-/// Future provider for fetching a task by ID.
-final taskByIdProvider = FutureProvider.family<Task?, String>((ref, id) {
+/// Stream provider for fetching and observing a task by ID in real-time.
+final taskByIdProvider = StreamProvider.family<Task?, String>((ref, id) {
   final repository = ref.watch(taskRepositoryProvider);
-  return repository.getById(id);
+  return repository.watchTask(id);
 });
 
 /// Future provider for counting active tasks per subject ID.
