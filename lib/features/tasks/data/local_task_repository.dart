@@ -1,7 +1,7 @@
 import 'package:drift/drift.dart';
 import 'package:humint/core/database/app_database.dart';
 import 'package:humint/core/notifications/notification_service.dart';
-import 'package:humint/core/widgets/home_widget_service.dart';
+import 'package:humint/core/widgets/home_widget_database_sync.dart';
 import 'package:humint/features/tasks/domain/subtask.dart';
 import 'package:humint/features/tasks/domain/task.dart';
 import 'package:humint/features/tasks/domain/task_repository.dart';
@@ -39,13 +39,7 @@ class LocalTaskRepository implements TaskRepository {
   }
 
   Future<void> _syncWidgets() async {
-    try {
-      final rows = await (_db.select(_db.tasksTable)
-            ..where((t) => t.deletedAt.isNull()))
-          .get();
-      final tasks = rows.map(_taskFromRow).toList();
-      await HomeWidgetService.syncFromTasks(tasks);
-    } catch (_) {}
+    await HomeWidgetDatabaseSync.sync(_db);
   }
 
   // ── Mappers ──────────────────────────────────────────────────────────────

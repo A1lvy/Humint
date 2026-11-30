@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:humint/core/database/app_database.dart';
+import 'package:humint/core/widgets/home_widget_database_sync.dart';
 import 'package:humint/features/subjects/domain/subject.dart';
 import 'package:humint/features/subjects/domain/subject_repository.dart';
 import 'package:uuid/uuid.dart';
@@ -10,6 +11,10 @@ class LocalSubjectRepository implements SubjectRepository {
 
   final AppDatabase _db;
   static const _uuid = Uuid();
+
+  Future<void> _syncWidgets() async {
+    await HomeWidgetDatabaseSync.sync(_db);
+  }
 
   Subject _fromRow(SubjectsTableData row) {
     return Subject(
@@ -76,7 +81,9 @@ class LocalSubjectRepository implements SubjectRepository {
     );
 
     await _db.into(_db.subjectsTable).insert(companion);
-    return (await getById(id))!;
+    final created = (await getById(id))!;
+    await _syncWidgets();
+    return created;
   }
 
   @override
@@ -95,6 +102,7 @@ class LocalSubjectRepository implements SubjectRepository {
       ),
     );
 
+    await _syncWidgets();
     return updated;
   }
 
@@ -107,6 +115,7 @@ class LocalSubjectRepository implements SubjectRepository {
         updatedAt: Value(now),
       ),
     );
+    await _syncWidgets();
   }
 
   @override
@@ -118,6 +127,7 @@ class LocalSubjectRepository implements SubjectRepository {
         updatedAt: Value(now),
       ),
     );
+    await _syncWidgets();
   }
 
   @override
@@ -188,5 +198,6 @@ class LocalSubjectRepository implements SubjectRepository {
             );
       }
     });
+    await _syncWidgets();
   }
 }

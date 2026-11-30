@@ -5,38 +5,121 @@
     android:layout_height="match_parent"
     android:orientation="vertical"
     android:background="@drawable/widget_background"
-    android:padding="16dp"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp"
+    android:paddingTop="10dp"
+    android:paddingBottom="10dp"
     android:gravity="center_vertical">
 
-    <TextView
-        android:id="@+id/widget_app_name"
-        android:layout_width="wrap_content"
+    <!-- Header: Brand + Optional Overdue Badge -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="HUMINT"
-        android:textSize="11sp"
-        android:textStyle="bold"
-        android:textColor="#FF6B35"
-        android:letterSpacing="0.08" />
+        android:orientation="horizontal"
+        android:gravity="center_vertical">
 
-    <TextView
-        android:id="@+id/widget_count"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="0"
-        android:textSize="32sp"
-        android:textStyle="bold"
-        android:textColor="#F3F5F4"
-        android:includeFontPadding="false"
-        android:layout_marginTop="2dp" />
+        <TextView
+            android:id="@+id/widget_app_name"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="HUMINT"
+            android:textSize="10sp"
+            android:textStyle="bold"
+            android:textColor="#FF6B35"
+            android:letterSpacing="0.08"
+            android:maxLines="1" />
 
-    <TextView
-        android:id="@+id/widget_title"
-        android:layout_width="wrap_content"
+        <TextView
+            android:id="@+id/widget_overdue_badge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/widget_overdue_badge_bg"
+            android:paddingStart="6dp"
+            android:paddingEnd="6dp"
+            android:paddingTop="1dp"
+            android:paddingBottom="1dp"
+            android:text="0 telat"
+            android:textSize="9sp"
+            android:textStyle="bold"
+            android:textColor="#FF6B35"
+            android:maxLines="1"
+            android:visibility="gone" />
+
+    </LinearLayout>
+
+    <!-- Prominent Today Task Count -->
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Tugas Hari Ini"
-        android:textSize="12sp"
-        android:textColor="#9AA4AD"
-        android:maxLines="1"
-        android:ellipsize="end" />
+        android:orientation="horizontal"
+        android:gravity="bottom"
+        android:layout_marginTop="2dp">
+
+        <TextView
+            android:id="@+id/widget_count"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="0"
+            android:textSize="26sp"
+            android:textStyle="bold"
+            android:textColor="#F3F5F4"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/widget_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:layout_marginBottom="2dp"
+            android:text="tugas hari ini"
+            android:textSize="11sp"
+            android:textColor="#9AA4AD"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+    </LinearLayout>
+
+    <!-- Nearest Deadline Row -->
+    <LinearLayout
+        android:id="@+id/widget_nearest_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:layout_marginTop="4dp">
+
+        <ImageView
+            android:id="@+id/widget_nearest_dot"
+            android:layout_width="8dp"
+            android:layout_height="8dp"
+            android:layout_marginEnd="5dp"
+            android:contentDescription="@null"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/widget_nearest_title"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Tidak ada tenggat"
+            android:textSize="11sp"
+            android:textColor="#F3F5F4"
+            android:maxLines="1"
+            android:ellipsize="end" />
+
+        <TextView
+            android:id="@+id/widget_nearest_due"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="6dp"
+            android:text=""
+            android:textSize="10sp"
+            android:textColor="#9AA4AD"
+            android:maxLines="1"
+            android:visibility="gone" />
+
+    </LinearLayout>
 
 </LinearLayout>

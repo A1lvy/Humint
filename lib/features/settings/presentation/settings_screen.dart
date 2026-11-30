@@ -7,6 +7,7 @@ import 'package:humint/core/theme/app_colors.dart';
 import 'package:humint/core/theme/app_text_theme.dart';
 import 'package:humint/core/theme/glass_tokens.dart';
 import 'package:humint/core/widgets/glass_surface.dart';
+import 'package:humint/features/settings/data/package_info_provider.dart';
 import 'package:humint/features/settings/data/settings_provider.dart';
 import 'package:humint/features/tasks/data/task_providers.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
@@ -67,6 +68,7 @@ class SettingsScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
+    final packageInfo = ref.watch(appPackageInfoProvider).valueOrNull;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final ink = isDark ? AppColors.inkDark : AppColors.inkLight;
     final inkMuted = isDark ? AppColors.inkMutedDark : AppColors.inkMutedLight;
@@ -149,7 +151,7 @@ class SettingsScreen extends ConsumerWidget {
               // ── Section 4: Tentang Humint ───────────────────────────────
               _buildSectionHeader('TENTANG HUMINT', inkMuted),
               const SizedBox(height: 10.0),
-              _buildAboutCard(context, isDark, ink, inkMuted),
+              _buildAboutCard(context, isDark, ink, inkMuted, packageInfo),
               const SizedBox(height: 48.0),
             ],
           ),
@@ -358,7 +360,11 @@ class SettingsScreen extends ConsumerWidget {
     bool isDark,
     Color ink,
     Color inkMuted,
+    AppPackageInfo? packageInfo,
   ) {
+    final badgeFill =
+        isDark ? const Color(0x1AFFFFFF) : const Color(0x0F000000);
+
     return GlassSurface(
       variant: GlassVariant.card,
       padding: const EdgeInsets.all(18.0),
@@ -384,21 +390,36 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               const Spacer(),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 8.0, vertical: 3.0),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0x1AFFFFFF)
-                      : const Color(0x0F000000),
-                  borderRadius: BorderRadius.circular(8.0),
+              if (packageInfo != null && packageInfo.hasVersion)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8.0, vertical: 3.0),
+                  decoration: BoxDecoration(
+                    color: badgeFill,
+                    borderRadius: BorderRadius.circular(8.0),
+                  ),
+                  child: Text(
+                    packageInfo.displayVersion,
+                    style: AppTextTheme.meta(color: inkMuted)
+                        .copyWith(fontSize: 11),
+                  ),
                 ),
-                child: Text(
-                  'v0.1.0+1',
-                  style:
-                      AppTextTheme.meta(color: inkMuted).copyWith(fontSize: 11),
+              if (packageInfo != null && packageInfo.hasBuildNumber) ...[
+                const SizedBox(width: 6.0),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                      horizontal: 8.0, vertical: 3.0),
+                  decoration: BoxDecoration(
+                    color: badgeFill,
+                    borderRadius: BorderRadius.circular(8.0),
+                  ),
+                  child: Text(
+                    packageInfo.displayBuild,
+                    style: AppTextTheme.meta(color: inkMuted)
+                        .copyWith(fontSize: 11),
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 12.0),
@@ -414,7 +435,10 @@ class SettingsScreen extends ConsumerWidget {
             onTap: () => showLicensePage(
               context: context,
               applicationName: 'Humint',
-              applicationVersion: '0.1.0+1',
+              applicationVersion: (packageInfo != null &&
+                      packageInfo.licenseVersion.isNotEmpty)
+                  ? packageInfo.licenseVersion
+                  : null,
               applicationLegalese:
                   '© 2026 Humint Open Source Project. Berlisensi MIT.',
             ),
