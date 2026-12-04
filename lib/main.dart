@@ -45,7 +45,7 @@ Future<void> _prewarmBrandLogo() async {
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Android only: portrait locked
+  // Portrait locked on mobile devices
   await SystemChrome.setPreferredOrientations([
     DeviceOrientation.portraitUp,
     DeviceOrientation.portraitDown,
@@ -65,6 +65,7 @@ void main() async {
   await Future.wait([
     _prewarmBrandLogo(),
     NotificationService.instance.initialize(),
+    HomeWidgetService.initialize(),
   ]);
   final notificationTaskId = await NotificationService.instance.getLaunchTaskId();
   final widgetTaskId = await HomeWidgetService.getLaunchTaskId();

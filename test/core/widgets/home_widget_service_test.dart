@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humint/core/database/app_database.dart';
 import 'package:humint/core/theme/app_colors.dart';
@@ -12,9 +13,20 @@ import 'package:humint/features/tasks/domain/task.dart';
 
 class _FakeHomeWidgetBackend implements HomeWidgetBackend {
   final Map<String, Object?> savedData = {};
-  final List<({String? name, String? androidName, String? qualifiedAndroidName})>
-      updateCalls = [];
+  final List<String> appGroupIds = [];
+  final List<
+      ({
+        String? name,
+        String? androidName,
+        String? iOSName,
+        String? qualifiedAndroidName,
+      })> updateCalls = [];
   Uri? launchUri;
+
+  @override
+  Future<void> setAppGroupId(String groupId) async {
+    appGroupIds.add(groupId);
+  }
 
   @override
   Future<void> saveData<T>(String id, T? data) async {
@@ -25,11 +37,13 @@ class _FakeHomeWidgetBackend implements HomeWidgetBackend {
   Future<void> updateWidget({
     String? name,
     String? androidName,
+    String? iOSName,
     String? qualifiedAndroidName,
   }) async {
     updateCalls.add((
       name: name,
       androidName: androidName,
+      iOSName: iOSName,
       qualifiedAndroidName: qualifiedAndroidName,
     ));
   }
@@ -438,12 +452,35 @@ void main() {
           HomeWidgetService.mediumWidgetQualifiedName,
         ],
       );
+      expect(
+        backend.updateCalls.map((c) => c.iOSName).toList(),
+        [
+          HomeWidgetService.iOSSmallWidgetName,
+          HomeWidgetService.iOSMediumWidgetName,
+        ],
+      );
     });
 
-    test('getLaunchTaskId extracts task ID from widget deep-link URI',
+    test('configures iOS App Group once when running on iOS', () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+
+      await HomeWidgetService.initialize();
+      await HomeWidgetService.syncFromTasks(const []);
+
+      expect(backend.appGroupIds, [HomeWidgetService.appGroupId]);
+    });
+
+    test('getLaunchTaskId extracts task ID from Android and iOS widget deep-link URIs',
         () async {
       backend.launchUri = Uri.parse('humint://task/task-42');
       expect(await HomeWidgetService.getLaunchTaskId(), 'task-42');
+
+      backend.launchUri = Uri.parse('humint://task/task-99?homeWidget');
+      expect(await HomeWidgetService.getLaunchTaskId(), 'task-99');
+
+      backend.launchUri = Uri.parse('humint://home?homeWidget');
+      expect(await HomeWidgetService.getLaunchTaskId(), isNull);
 
       backend.launchUri = null;
       expect(await HomeWidgetService.getLaunchTaskId(), isNull);

@@ -103,7 +103,8 @@ flutter:
 
 flutter_launcher_icons:
   android: true
-  ios: false
+  ios: true
+  remove_alpha_ios: true
   image_path: "assets/Branding/humint_launcher_icon.png"
   adaptive_icon_background: "#000000"
   adaptive_icon_foreground: "assets/Branding/humint_launcher_foreground.png"

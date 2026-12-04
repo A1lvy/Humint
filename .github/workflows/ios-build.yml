@@ -1,0 +1,145 @@
+name: iOS Build & Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - master
+      - main
+      - 'work/**'
+    paths:
+      - 'lib/**'
+      - 'ios/**'
+      - 'test/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'l10n.yaml'
+      - 'analysis_options.yaml'
+      - '.github/workflows/ios-build.yml'
+  pull_request:
+    branches:
+      - master
+      - main
+      - 'work/**'
+    paths:
+      - 'lib/**'
+      - 'ios/**'
+      - 'test/**'
+      - 'assets/**'
+      - 'pubspec.yaml'
+      - 'pubspec.lock'
+      - 'l10n.yaml'
+      - 'analysis_options.yaml'
+      - '.github/workflows/ios-build.yml'
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-validate:
+    name: Build & Validate iOS (Runner + HumintWidgetExtension)
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select compatible Xcode (16.x)
+        run: |
+          set -euo pipefail
+          XCODE_APP=""
+          if [ -d "/Applications/Xcode_16.2.app" ]; then
+            XCODE_APP="/Applications/Xcode_16.2.app"
+          else
+            XCODE_APP="$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -switch "$XCODE_APP/Contents/Developer"
+          fi
+          xcode-select -p
+          xcodebuild -version
+          xcrun simctl list runtimes
+
+      - name: Set up Flutter 3.47.9
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: 'stable'
+          cache: true
+
+      - name: Verify Flutter & CocoaPods environment
+        run: |
+          flutter --version
+          pod --version
+
+      - name: Install Dart dependencies & generate Darwin plugin integration
+        run: flutter pub get
+
+      - name: Verify SwiftPM + CocoaPods plugin resolution & entitlements
+        run: |
+          set -euo pipefail
+          test -f ios/Flutter/ephemeral/Packages/FlutterGeneratedPluginSwiftPackage/Package.swift
+          test -f ios/Podfile
+          plutil -lint ios/Runner/Info.plist
+          plutil -lint ios/Runner/Runner.entitlements
+          plutil -lint ios/HumintWidgetExtension/Info.plist
+          plutil -lint ios/HumintWidgetExtension/HumintWidgetExtension.entitlements
+          grep -q "group.com.humint.app" ios/Runner/Runner.entitlements
+          grep -q "group.com.humint.app" ios/HumintWidgetExtension/HumintWidgetExtension.entitlements
+          xcodebuild -list -project ios/Runner.xcodeproj | tee /tmp/xcode-targets.txt
+          grep -q "Runner" /tmp/xcode-targets.txt
+          grep -q "HumintWidgetExtension" /tmp/xcode-targets.txt
+
+      - name: Run static analysis
+        run: flutter analyze --no-pub
+
+      - name: Run Flutter unit & widget tests
+        run: flutter test --no-pub
+
+      - name: Build iOS device bundle (no codesign)
+        run: flutter build ios --no-codesign
+
+      - name: Verify Runner.app & embedded HumintWidgetExtension.appex
+        run: |
+          set -euo pipefail
+          test -d build/ios/iphoneos/Runner.app
+          test -d build/ios/iphoneos/Runner.app/PlugIns/HumintWidgetExtension.appex
+          echo "Verified embedded WidgetKit extension: build/ios/iphoneos/Runner.app/PlugIns/HumintWidgetExtension.appex"
+
+      - name: Build for iOS Simulator (Runner + HumintWidgetExtension)
+        run: flutter build ios --simulator --no-codesign
+
+      - name: Verify Simulator app & run RunnerTests on iOS Simulator
+        run: |
+          set -euo pipefail
+          test -d build/ios/iphonesimulator/Runner.app
+          test -d build/ios/iphonesimulator/Runner.app/PlugIns/HumintWidgetExtension.appex
+
+          SIM_UDID="$(xcrun simctl list devices available iPhone -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)
+          for runtime, devices in sorted(data.get("devices", {}).items(), reverse=True):
+              for d in devices:
+                  if d.get("isAvailable"):
+                      print(d["udid"])
+                      sys.exit(0)
+          sys.exit(1)
+          ')"
+          echo "Using iOS Simulator UDID: $SIM_UDID"
+          xcrun simctl boot "$SIM_UDID" || true
+          xcrun simctl bootstatus "$SIM_UDID" -b
+
+          xcodebuild test \
+            -workspace ios/Runner.xcworkspace \
+            -scheme Runner \
+            -configuration Debug \
+            -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            CODE_SIGNING_ALLOWED=NO
+
+          xcrun simctl install "$SIM_UDID" build/ios/iphonesimulator/Runner.app
+          xcrun simctl launch "$SIM_UDID" com.humint.app
+          xcrun simctl terminate "$SIM_UDID" com.humint.app || true
+          xcrun simctl shutdown "$SIM_UDID" || true

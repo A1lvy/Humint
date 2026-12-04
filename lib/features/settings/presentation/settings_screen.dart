@@ -32,9 +32,21 @@ class SettingsScreen extends ConsumerWidget {
       final nowStr = DateTime.now().toIso8601String().substring(0, 10);
       final fileName = 'humint_cadangan_$nowStr.json';
 
+      Rect? shareOrigin;
+      if (context.mounted) {
+        final renderObject = context.findRenderObject();
+        if (renderObject is RenderBox && renderObject.hasSize) {
+          final size = renderObject.size;
+          if (!size.isEmpty) {
+            shareOrigin = renderObject.localToGlobal(Offset.zero) & size;
+          }
+        }
+      }
+
       await Share.share(
         jsonString,
         subject: fileName,
+        sharePositionOrigin: shareOrigin,
       );
 
       if (context.mounted) {

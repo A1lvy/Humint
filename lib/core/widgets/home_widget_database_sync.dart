@@ -4,7 +4,7 @@ import 'package:humint/features/subjects/domain/subject.dart';
 import 'package:humint/features/tasks/domain/task.dart';
 
 /// Reads active tasks and non-archived subjects from [AppDatabase] and pushes
-/// an updated snapshot to the Android home screen widgets.
+/// an updated snapshot to Android and iOS home screen widgets.
 abstract final class HomeWidgetDatabaseSync {
   static Future<void> sync(AppDatabase db) async {
     if (!HomeWidgetService.isSyncEnabled) return;

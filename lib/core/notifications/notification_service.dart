@@ -59,7 +59,7 @@ abstract class NotificationBackend {
   Future<String> getLocalTimezoneName();
 }
 
-/// Real Android/Flutter plugin implementation of [NotificationBackend].
+/// Real Android/iOS Flutter plugin implementation of [NotificationBackend].
 class FlutterNotificationBackend implements NotificationBackend {
   FlutterNotificationBackend([fln.FlutterLocalNotificationsPlugin? plugin])
       : _plugin = plugin ?? fln.FlutterLocalNotificationsPlugin();
@@ -75,13 +75,25 @@ class FlutterNotificationBackend implements NotificationBackend {
       _plugin.resolvePlatformSpecificImplementation<
           fln.AndroidFlutterLocalNotificationsPlugin>();
 
+  fln.IOSFlutterLocalNotificationsPlugin? get _ios =>
+      _plugin.resolvePlatformSpecificImplementation<
+          fln.IOSFlutterLocalNotificationsPlugin>();
+
   @override
   Future<void> initialize({
     required void Function(String? payload) onTap,
   }) async {
     const androidSettings =
         fln.AndroidInitializationSettings('@mipmap/ic_launcher');
-    const settings = fln.InitializationSettings(android: androidSettings);
+    const darwinSettings = fln.DarwinInitializationSettings(
+      requestAlertPermission: false,
+      requestBadgePermission: false,
+      requestSoundPermission: false,
+    );
+    const settings = fln.InitializationSettings(
+      android: androidSettings,
+      iOS: darwinSettings,
+    );
 
     await _plugin.initialize(
       settings,
@@ -110,22 +122,52 @@ class FlutterNotificationBackend implements NotificationBackend {
 
   @override
   Future<bool> areNotificationsEnabled() async {
-    return (await _android?.areNotificationsEnabled()) ?? true;
+    final android = _android;
+    if (android != null) {
+      return (await android.areNotificationsEnabled()) ?? true;
+    }
+    final ios = _ios;
+    if (ios != null) {
+      final permissions = await ios.checkPermissions();
+      return permissions?.isEnabled ?? false;
+    }
+    return true;
   }
 
   @override
   Future<bool> requestNotificationsPermission() async {
-    return (await _android?.requestNotificationsPermission()) ?? true;
+    final android = _android;
+    if (android != null) {
+      return (await android.requestNotificationsPermission()) ?? true;
+    }
+    final ios = _ios;
+    if (ios != null) {
+      return (await ios.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          )) ??
+          false;
+    }
+    return true;
   }
 
   @override
   Future<bool> canScheduleExactNotifications() async {
-    return (await _android?.canScheduleExactNotifications()) ?? false;
+    final android = _android;
+    if (android != null) {
+      return (await android.canScheduleExactNotifications()) ?? false;
+    }
+    return true;
   }
 
   @override
   Future<bool> requestExactAlarmsPermission() async {
-    return (await _android?.requestExactAlarmsPermission()) ?? false;
+    final android = _android;
+    if (android != null) {
+      return (await android.requestExactAlarmsPermission()) ?? false;
+    }
+    return true;
   }
 
   @override
@@ -145,6 +187,13 @@ class FlutterNotificationBackend implements NotificationBackend {
         importance: fln.Importance.high,
         priority: fln.Priority.high,
         color: AppColors.ember,
+      ),
+      iOS: fln.DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        presentBanner: true,
+        presentList: true,
       ),
     );
 

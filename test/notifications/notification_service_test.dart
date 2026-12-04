@@ -1,4 +1,5 @@
 import 'package:drift/native.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:humint/core/database/app_database.dart';
@@ -6,6 +7,7 @@ import 'package:humint/core/notifications/notification_service.dart';
 import 'package:humint/features/subjects/data/local_subject_repository.dart';
 import 'package:humint/features/tasks/data/local_task_repository.dart';
 import 'package:humint/features/tasks/domain/task.dart';
+import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 class _ScheduledCall {
@@ -369,6 +371,81 @@ void main() {
 
       await taskRepo.restore(task.id);
       expect(spy.scheduled.length, 3);
+    });
+  });
+
+  group('FlutterNotificationBackend iOS support', () {
+    const channel = MethodChannel('dexterous.com/flutter/local_notifications');
+    late List<MethodCall> methodCalls;
+
+    setUp(() {
+      TestWidgetsFlutterBinding.ensureInitialized();
+      tzdata.initializeTimeZones();
+      methodCalls = [];
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, (call) async {
+        methodCalls.add(call);
+        switch (call.method) {
+          case 'initialize':
+            return true;
+          case 'checkPermissions':
+            return <String, dynamic>{
+              'isEnabled': false,
+              'isAlertEnabled': false,
+              'isBadgeEnabled': false,
+              'isSoundEnabled': false,
+              'isProvisionalEnabled': false,
+              'isCriticalEnabled': false,
+            };
+          case 'requestPermissions':
+            return true;
+          default:
+            return null;
+        }
+      });
+    });
+
+    tearDown(() {
+      debugDefaultTargetPlatformOverride = null;
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+          .setMockMethodCallHandler(channel, null);
+    });
+
+    test('initializes without eager prompt, checks/requests iOS permissions, and schedules',
+        () async {
+      final backend = FlutterNotificationBackend();
+      await backend.initialize(onTap: (_) {});
+
+      final initCall = methodCalls.firstWhere((c) => c.method == 'initialize');
+      final initArgs = initCall.arguments as Map<dynamic, dynamic>;
+      expect(initArgs['requestAlertPermission'], isFalse);
+      expect(initArgs['requestBadgePermission'], isFalse);
+      expect(initArgs['requestSoundPermission'], isFalse);
+
+      expect(await backend.areNotificationsEnabled(), isFalse);
+      expect(await backend.requestNotificationsPermission(), isTrue);
+      expect(await backend.canScheduleExactNotifications(), isTrue);
+
+      final scheduled = tz.TZDateTime.now(tz.UTC).add(const Duration(hours: 2));
+      await backend.zonedSchedule(
+        id: 42,
+        title: 'Pengingat • TKJ',
+        body: 'Kerjakan Modul — Besok, 08.00',
+        scheduledDate: scheduled,
+        exact: true,
+        payload: 'humint://task/task-ios-1',
+      );
+
+      final scheduleCall =
+          methodCalls.firstWhere((c) => c.method == 'zonedSchedule');
+      final scheduleArgs = scheduleCall.arguments as Map<dynamic, dynamic>;
+      expect(scheduleArgs['id'], 42);
+      expect(scheduleArgs['payload'], 'humint://task/task-ios-1');
+      final platformSpecifics =
+          scheduleArgs['platformSpecifics'] as Map<dynamic, dynamic>;
+      expect(platformSpecifics['presentAlert'], isTrue);
+      expect(platformSpecifics['presentSound'], isTrue);
     });
   });
 }

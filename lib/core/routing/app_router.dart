@@ -27,10 +27,11 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.home}) {
     initialLocation: initialLocation,
     redirect: (context, state) {
       final uri = state.uri;
-      if (uri.scheme == 'humint' &&
-          uri.host == 'task' &&
-          uri.pathSegments.isNotEmpty) {
-        return '/task/${uri.pathSegments.first}';
+      if (uri.scheme == 'humint') {
+        if (uri.host == 'task' && uri.pathSegments.isNotEmpty) {
+          return '/task/${uri.pathSegments.first}';
+        }
+        return AppRoutes.home;
       }
       return null;
     },
