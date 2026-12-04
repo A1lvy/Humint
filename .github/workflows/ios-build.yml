@@ -51,17 +51,19 @@ jobs:
         run: |
           set -euo pipefail
           XCODE_APP=""
-          if [ -d "/Applications/Xcode_16.2.app" ]; then
-            XCODE_APP="/Applications/Xcode_16.2.app"
+          if [ -d "/Applications/Xcode_16.4.app" ]; then
+            XCODE_APP="/Applications/Xcode_16.4.app"
+          elif [ -d "/Applications/Xcode.app" ]; then
+            XCODE_APP="/Applications/Xcode.app"
           else
             XCODE_APP="$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n 1 || true)"
           fi
           if [ -n "$XCODE_APP" ]; then
             sudo xcode-select -switch "$XCODE_APP/Contents/Developer"
           fi
+          sudo xcodebuild -runFirstLaunch
           xcode-select -p
           xcodebuild -version
-          xcrun simctl list runtimes
 
       - name: Set up Flutter 3.47.9
         uses: subosito/flutter-action@v2
@@ -78,6 +80,35 @@ jobs:
       - name: Install Dart dependencies & generate Darwin plugin integration
         run: flutter pub get
 
+      - name: Xcode & iOS environment diagnostics
+        run: |
+          set -euo pipefail
+          echo "=== Xcode Version ==="
+          xcodebuild -version
+          echo "=== Installed SDKs ==="
+          xcodebuild -showsdks
+          echo "=== Runner.xcodeproj Targets, Configurations & Schemes ==="
+          xcodebuild -list -project ios/Runner.xcodeproj | tee /tmp/xcode-targets.txt
+          echo "=== Available iOS Simulator Runtimes ==="
+          xcrun simctl list runtimes
+          echo "=== Available Destinations for Runner Scheme ==="
+          xcodebuild -showdestinations -project ios/Runner.xcodeproj -scheme Runner 2>&1 || true
+          echo "=== Explicit showBuildSettings Diagnostic (Runner / Release / generic iOS) ==="
+          set +e
+          xcodebuild \
+            -clonedSourcePackagesDirPath "$PWD/build/ios/SwiftPackages" \
+            -skipPackagePluginValidation \
+            -skipPackageSignatureValidation \
+            -project ios/Runner.xcodeproj \
+            -scheme Runner \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -showBuildSettings \
+            BUILD_DIR="$PWD/build/ios" 2>&1
+          SHOW_SETTINGS_EC=$?
+          set -e
+          echo "xcodebuild -showBuildSettings exit code: $SHOW_SETTINGS_EC"
+
       - name: Verify SwiftPM + CocoaPods plugin resolution & entitlements
         run: |
           set -euo pipefail
@@ -89,7 +120,6 @@ jobs:
           plutil -lint ios/HumintWidgetExtension/HumintWidgetExtension.entitlements
           grep -q "group.com.humint.app" ios/Runner/Runner.entitlements
           grep -q "group.com.humint.app" ios/HumintWidgetExtension/HumintWidgetExtension.entitlements
-          xcodebuild -list -project ios/Runner.xcodeproj | tee /tmp/xcode-targets.txt
           grep -q "Runner" /tmp/xcode-targets.txt
           grep -q "HumintWidgetExtension" /tmp/xcode-targets.txt
 
@@ -99,8 +129,8 @@ jobs:
       - name: Run Flutter unit & widget tests
         run: flutter test --no-pub
 
-      - name: Build iOS device bundle (no codesign)
-        run: flutter build ios --no-codesign
+      - name: Build iOS device bundle (no codesign, verbose)
+        run: flutter build ios --no-codesign -v
 
       - name: Verify Runner.app & embedded HumintWidgetExtension.appex
         run: |
@@ -118,13 +148,14 @@ jobs:
           test -d build/ios/iphonesimulator/Runner.app
           test -d build/ios/iphonesimulator/Runner.app/PlugIns/HumintWidgetExtension.appex
 
-          SIM_UDID="$(xcrun simctl list devices available iPhone -j | python3 -c '
-          import json, sys
-          data = json.load(sys.stdin)
-          for runtime, devices in sorted(data.get("devices", {}).items(), reverse=True):
-              for d in devices:
-                  if d.get("isAvailable"):
-                      print(d["udid"])
+          SIM_UDID="$(xcodebuild -showdestinations -workspace ios/Runner.xcworkspace -scheme Runner 2>/dev/null | python3 -c '
+          import re, sys
+          text = sys.stdin.read()
+          for line in text.splitlines():
+              if "platform:iOS Simulator" in line and "iPhone" in line and "placeholder" not in line:
+                  m = re.search(r"id:([0-9A-Fa-f-]+)", line)
+                  if m:
+                      print(m.group(1))
                       sys.exit(0)
           sys.exit(1)
           ')"
