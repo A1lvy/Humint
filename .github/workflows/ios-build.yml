@@ -168,9 +168,46 @@ jobs:
             -scheme Runner \
             -configuration Debug \
             -destination "platform=iOS Simulator,id=$SIM_UDID" \
+            -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO
 
+          get_sim_state() {
+            xcrun simctl list devices -j | python3 -c '
+          import json, sys
+          target = sys.argv[1].lower()
+          data = json.load(sys.stdin)
+          for devices in data.get("devices", {}).values():
+              for d in devices:
+                  if d.get("udid", "").lower() == target:
+                      print(d.get("state", "Unknown"))
+                      sys.exit(0)
+          print("Missing")
+          ' "$1"
+          }
+
+          SIM_STATE="$(get_sim_state "$SIM_UDID")"
+          echo "Simulator $SIM_UDID state after xcodebuild test: $SIM_STATE"
+          for _ in $(seq 1 15); do
+            if [ "$SIM_STATE" = "Booted" ] || [ "$SIM_STATE" = "Shutdown" ]; then
+              break
+            fi
+            sleep 2
+            SIM_STATE="$(get_sim_state "$SIM_UDID")"
+          done
+          if [ "$SIM_STATE" = "Shutdown" ]; then
+            echo "Simulator $SIM_UDID is Shutdown; booting again..."
+            xcrun simctl boot "$SIM_UDID"
+          elif [ "$SIM_STATE" != "Booted" ]; then
+            echo "Simulator $SIM_UDID in state '$SIM_STATE'; attempting boot..."
+            xcrun simctl boot "$SIM_UDID" || true
+          fi
+          xcrun simctl bootstatus "$SIM_UDID" -b
+
           xcrun simctl install "$SIM_UDID" build/ios/iphonesimulator/Runner.app
-          xcrun simctl launch "$SIM_UDID" com.humint.app
+          LAUNCH_OUTPUT="$(xcrun simctl launch "$SIM_UDID" com.humint.app)"
+          echo "Simulator launch output: $LAUNCH_OUTPUT"
+          echo "$LAUNCH_OUTPUT" | grep -q "com.humint.app:"
+          sleep 3
+
           xcrun simctl terminate "$SIM_UDID" com.humint.app || true
           xcrun simctl shutdown "$SIM_UDID" || true
