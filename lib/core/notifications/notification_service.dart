@@ -874,6 +874,19 @@ class NotificationService implements NotificationScheduler {
 
   // ── Focus Mode Notifications ─────────────────────────────────────────────
 
+  tz.TZDateTime _wallClockTzDateTime(DateTime triggerLocal) {
+    final local = triggerLocal.isUtc ? triggerLocal.toLocal() : triggerLocal;
+    return tz.TZDateTime(
+      tz.local,
+      local.year,
+      local.month,
+      local.day,
+      local.hour,
+      local.minute,
+      local.second,
+    );
+  }
+
   /// Schedules a pre-start reminder before a focus schedule begins.
   Future<void> scheduleFocusPreStart({
     required String scheduleId,
@@ -892,7 +905,7 @@ class NotificationService implements NotificationScheduler {
       id: id,
       title: 'Mode Fokus Sebentar Lagi',
       body: '$scheduleName dimulai dalam $minutesBefore menit.',
-      scheduledDate: tz.TZDateTime.from(triggerLocal, tz.local),
+      scheduledDate: _wallClockTzDateTime(triggerLocal),
       payload: buildFocusPayload(scheduleId),
       isFocusChannel: true,
     );
@@ -915,7 +928,7 @@ class NotificationService implements NotificationScheduler {
       id: id,
       title: 'Mode Fokus Dimulai',
       body: '$scheduleName aktif. Aplikasi pengganggu diblokir.',
-      scheduledDate: tz.TZDateTime.from(triggerLocal, tz.local),
+      scheduledDate: _wallClockTzDateTime(triggerLocal),
       payload: buildFocusPayload(scheduleId),
       isFocusChannel: true,
     );
@@ -938,7 +951,7 @@ class NotificationService implements NotificationScheduler {
       id: id,
       title: 'Sesi Fokus Selesai',
       body: '$scheduleName berakhir. Bagus! Aplikasi dibuka kembali.',
-      scheduledDate: tz.TZDateTime.from(triggerLocal, tz.local),
+      scheduledDate: _wallClockTzDateTime(triggerLocal),
       payload: buildFocusPayload(scheduleId),
       isFocusChannel: true,
     );
