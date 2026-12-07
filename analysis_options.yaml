@@ -20,5 +20,7 @@ analyzer:
     - "**/*.freezed.dart"
     - build/**
     - android/**
+    - ios/**
+    - ios/**
   errors:
     invalid_annotation_target: ignore

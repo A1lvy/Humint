@@ -11,11 +11,14 @@ import 'package:humint/features/tasks/domain/task.dart';
 /// Abstraction over `home_widget` plugin calls so [HomeWidgetService] can be
 /// thoroughly unit-tested without native platform channels.
 abstract class HomeWidgetBackend {
+  Future<void> setAppGroupId(String groupId);
+
   Future<void> saveData<T>(String id, T? data);
 
   Future<void> updateWidget({
     String? name,
     String? androidName,
+    String? iOSName,
     String? qualifiedAndroidName,
   });
 
@@ -27,6 +30,11 @@ class DefaultHomeWidgetBackend implements HomeWidgetBackend {
   const DefaultHomeWidgetBackend();
 
   @override
+  Future<void> setAppGroupId(String groupId) async {
+    await HomeWidget.setAppGroupId(groupId);
+  }
+
+  @override
   Future<void> saveData<T>(String id, T? data) {
     return HomeWidget.saveWidgetData<T>(id, data);
   }
@@ -35,11 +43,13 @@ class DefaultHomeWidgetBackend implements HomeWidgetBackend {
   Future<void> updateWidget({
     String? name,
     String? androidName,
+    String? iOSName,
     String? qualifiedAndroidName,
   }) {
     return HomeWidget.updateWidget(
       name: name,
       androidName: androidName,
+      iOSName: iOSName,
       qualifiedAndroidName: qualifiedAndroidName,
     );
   }
@@ -115,10 +125,13 @@ class HomeWidgetSnapshot {
 }
 
 /// Service for synchronizing Humint task counts, nearest deadlines, and
-/// subject colors to Android Home Widgets (Small 2x1 and Medium 4x2).
+/// subject colors to Android and iOS Home Widgets (Small and Medium).
 abstract final class HomeWidgetService {
+  static const String appGroupId = 'group.com.humint.app';
   static const String smallWidgetName = 'HumintSmallWidgetProvider';
   static const String mediumWidgetName = 'HumintMediumWidgetProvider';
+  static const String iOSSmallWidgetName = 'HumintSmallWidget';
+  static const String iOSMediumWidgetName = 'HumintMediumWidget';
   static const String smallWidgetQualifiedName =
       'com.humint.app.HumintSmallWidgetProvider';
   static const String mediumWidgetQualifiedName =
@@ -126,6 +139,7 @@ abstract final class HomeWidgetService {
 
   static const HomeWidgetBackend _defaultBackend = DefaultHomeWidgetBackend();
   static HomeWidgetBackend? _testBackend;
+  static bool _appGroupConfigured = false;
 
   static HomeWidgetBackend get _backend => _testBackend ?? _defaultBackend;
 
@@ -136,6 +150,21 @@ abstract final class HomeWidgetService {
   @visibleForTesting
   static void setBackendForTesting(HomeWidgetBackend? backend) {
     _testBackend = backend;
+    _appGroupConfigured = false;
+  }
+
+  /// Ensures iOS App Group storage is initialized before reading/writing widget data.
+  static Future<void> initialize() async {
+    if (!isSyncEnabled || kIsWeb) return;
+    if (_appGroupConfigured) return;
+    if (defaultTargetPlatform != TargetPlatform.iOS) return;
+
+    try {
+      await _backend.setAppGroupId(appGroupId);
+      _appGroupConfigured = true;
+    } catch (_) {
+      // Ignore in environments without native iOS App Group support.
+    }
   }
 
   /// Builds a deterministic, deduplicated [HomeWidgetSnapshot] using the
@@ -287,6 +316,7 @@ abstract final class HomeWidgetService {
     }
 
     try {
+      await initialize();
       final snapshot = buildSnapshot(tasks, subjects: subjects, now: now);
       final localNow = snapshot.computedAtLocal;
       final nearest = snapshot.nearestDeadline;
@@ -381,15 +411,17 @@ abstract final class HomeWidgetService {
         );
       }
 
-      // Trigger native widget updates for both providers
+      // Trigger native widget updates for both providers (Android & iOS)
       await _backend.updateWidget(
         name: smallWidgetName,
         androidName: smallWidgetName,
+        iOSName: iOSSmallWidgetName,
         qualifiedAndroidName: smallWidgetQualifiedName,
       );
       await _backend.updateWidget(
         name: mediumWidgetName,
         androidName: mediumWidgetName,
+        iOSName: iOSMediumWidgetName,
         qualifiedAndroidName: mediumWidgetQualifiedName,
       );
     } catch (_) {
@@ -403,6 +435,7 @@ abstract final class HomeWidgetService {
       return null;
     }
     try {
+      await initialize();
       final uri = await _backend.initiallyLaunchedFromHomeWidget();
       if (uri == null) return null;
       return NotificationService.extractTaskIdFromPayload(uri.toString());

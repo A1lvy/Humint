@@ -867,6 +867,72 @@ abstract class AppLocalizations {
   /// In id, this message translates to:
   /// **'Minggu'**
   String get sunday;
+
+  /// No description provided for @navFocus.
+  ///
+  /// In id, this message translates to:
+  /// **'Fokus'**
+  String get navFocus;
+
+  /// No description provided for @focusModeTitle.
+  ///
+  /// In id, this message translates to:
+  /// **'Mode Fokus'**
+  String get focusModeTitle;
+
+  /// No description provided for @focusSchedulesSection.
+  ///
+  /// In id, this message translates to:
+  /// **'JADWAL FOKUS'**
+  String get focusSchedulesSection;
+
+  /// No description provided for @focusAddSchedule.
+  ///
+  /// In id, this message translates to:
+  /// **'Tambah Jadwal'**
+  String get focusAddSchedule;
+
+  /// No description provided for @focusBlockedApps.
+  ///
+  /// In id, this message translates to:
+  /// **'Aplikasi Diblokir'**
+  String get focusBlockedApps;
+
+  /// No description provided for @focusAllowedApps.
+  ///
+  /// In id, this message translates to:
+  /// **'Aplikasi Diizinkan (Pengecualian)'**
+  String get focusAllowedApps;
+
+  /// No description provided for @focusQuickStart.
+  ///
+  /// In id, this message translates to:
+  /// **'Mulai Fokus Cepat'**
+  String get focusQuickStart;
+
+  /// No description provided for @focusEndSession.
+  ///
+  /// In id, this message translates to:
+  /// **'Akhiri Sesi'**
+  String get focusEndSession;
+
+  /// No description provided for @settingsNotificationsSection.
+  ///
+  /// In id, this message translates to:
+  /// **'NOTIFIKASI & PENGINGAT'**
+  String get settingsNotificationsSection;
+
+  /// No description provided for @settingsRemindersToggle.
+  ///
+  /// In id, this message translates to:
+  /// **'Pengingat Tugas'**
+  String get settingsRemindersToggle;
+
+  /// No description provided for @settingsFocusNotifications.
+  ///
+  /// In id, this message translates to:
+  /// **'Notifikasi Mode Fokus'**
+  String get settingsFocusNotifications;
 }
 
 class _AppLocalizationsDelegate

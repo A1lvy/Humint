@@ -1,0 +1,64 @@
+name: iOS CI
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ios-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ios-build:
+    name: iOS Analyze, Test & Release Build
+    runs-on: macos-latest
+    timeout-minutes: 35
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select compatible Xcode (16.x)
+        run: |
+          set -euo pipefail
+          XCODE_APP=""
+          if [ -d "/Applications/Xcode_16.4.app" ]; then
+            XCODE_APP="/Applications/Xcode_16.4.app"
+          else
+            XCODE_APP="$(ls -d /Applications/Xcode_16*.app 2>/dev/null | sort -V | tail -n 1 || true)"
+          fi
+          if [ -n "$XCODE_APP" ]; then
+            sudo xcode-select -switch "$XCODE_APP/Contents/Developer"
+          fi
+          sudo xcodebuild -runFirstLaunch
+          xcodebuild -version
+
+      - name: Set up Flutter 3.47.9
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.9'
+          channel: 'stable'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run static analysis
+        run: flutter analyze --no-pub
+
+      - name: Run Flutter tests
+        run: flutter test --no-pub
+
+      - name: Install CocoaPods dependencies
+        run: |
+          cd ios
+          pod install
+
+      - name: Build iOS release (--no-codesign)
+        run: flutter build ios --release --no-codesign
+
+      - name: Verify built iOS bundle and WidgetKit extension
+        run: |
+          set -euo pipefail
+          test -d build/ios/iphoneos/Runner.app
+          test -d build/ios/iphoneos/Runner.app/PlugIns/HumintWidgetExtension.appex
+          echo "Verified Runner.app and HumintWidgetExtension.appex"

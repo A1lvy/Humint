@@ -26,7 +26,7 @@ class AppPackageInfo {
   }
 }
 
-/// Reads [AppPackageInfo] from native Android package metadata via MethodChannel.
+/// Reads [AppPackageInfo] from native Android/iOS package metadata via MethodChannel.
 abstract final class AppPackageInfoReader {
   static const MethodChannel channel =
       MethodChannel('com.humint.app/package_info');

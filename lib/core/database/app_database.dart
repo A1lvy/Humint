@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
+import 'package:humint/features/focus/data/focus_table.dart';
 import 'package:humint/features/subjects/data/subjects_table.dart';
 import 'package:humint/features/tasks/data/tasks_table.dart';
 
@@ -17,6 +18,9 @@ part 'app_database.g.dart';
     SubjectsTable,
     TasksTable,
     SubtasksTable,
+    FocusSchedulesTable,
+    FocusAppRulesTable,
+    FocusSessionsTable,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -27,7 +31,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase.forTestingExecutor(super.executor);
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -35,7 +39,11 @@ class AppDatabase extends _$AppDatabase {
           await m.createAll();
         },
         onUpgrade: (m, from, to) async {
-          // Future migrations will be versioned here
+          if (from < 2) {
+            await m.createTable(focusSchedulesTable);
+            await m.createTable(focusAppRulesTable);
+            await m.createTable(focusSessionsTable);
+          }
         },
         beforeOpen: (details) async {
           // Enforce foreign key constraints

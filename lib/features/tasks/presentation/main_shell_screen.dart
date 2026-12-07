@@ -1,8 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:humint/core/motion/spring_curves.dart';
+import 'package:humint/core/routing/app_router.dart';
+import 'package:humint/core/widgets/action_hub_modal.dart';
 import 'package:humint/core/widgets/add_button.dart';
 import 'package:humint/core/widgets/ambient_field.dart';
 import 'package:humint/core/widgets/floating_nav.dart';
+import 'package:humint/features/settings/data/settings_provider.dart';
 import 'package:humint/features/tasks/presentation/widgets/add_edit_task_sheet.dart';
 
 /// Primary application shell widget.
@@ -14,8 +19,9 @@ import 'package:humint/features/tasks/presentation/widgets/add_edit_task_sheet.d
 ///   1. Hari Ini (Index 0)
 ///   2. Semua (Index 1)
 ///   3. Statistik (Index 2)
-/// - Floating circular ember [AddButton] anchored above the navigation bar.
-class MainShellScreen extends StatelessWidget {
+/// - Persistent floating squircle Action Hub button ([AddButton]) anchored above
+///   the navigation bar across all primary destinations.
+class MainShellScreen extends ConsumerStatefulWidget {
   const MainShellScreen({
     super.key,
     required this.navigationShell,
@@ -25,51 +31,162 @@ class MainShellScreen extends StatelessWidget {
   /// The navigation shell provided by [StatefulShellRoute.indexedStack].
   final StatefulNavigationShell navigationShell;
 
-  /// Callback when the floating add button is tapped.
-  /// Wired to open the Add/Edit Task Bottom Sheet in Milestone 3.2.
+  /// Optional override callback when "Add Task" is selected from the Action Hub.
   final VoidCallback? onAddTask;
 
+  @override
+  ConsumerState<MainShellScreen> createState() => _MainShellScreenState();
+}
+
+class _MainShellScreenState extends ConsumerState<MainShellScreen> {
+  bool _isActionHubOpen = false;
+  bool _isActionPending = false;
+
   void _onDestinationSelected(int index) {
-    navigationShell.goBranch(
+    if (_isActionHubOpen) return;
+    widget.navigationShell.goBranch(
       index,
-      initialLocation: index == navigationShell.currentIndex,
+      initialLocation: index == widget.navigationShell.currentIndex,
     );
+  }
+
+  Future<void> _openActionHub() async {
+    if (_isActionHubOpen || _isActionPending || !mounted) return;
+    setState(() => _isActionHubOpen = true);
+
+    ActionHubAction? selected;
+    try {
+      final reduceGlass = ref.read(settingsProvider).reduceGlass;
+      selected = await ActionHubModal.show(
+        context,
+        reduceGlass: reduceGlass,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isActionHubOpen = false);
+      } else {
+        _isActionHubOpen = false;
+      }
+    }
+
+    if (selected == null || !mounted) return;
+
+    _isActionPending = true;
+    try {
+      switch (selected) {
+        case ActionHubAction.addTask:
+          final custom = widget.onAddTask;
+          if (custom != null) {
+            custom();
+          } else {
+            await AddEditTaskSheet.show(context);
+          }
+          break;
+        case ActionHubAction.focusMode:
+          await context.push(AppRoutes.focus);
+          break;
+      }
+    } finally {
+      _isActionPending = false;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
+    final reduceGlass = ref.watch(settingsProvider).reduceGlass;
+    final disableAnimations =
+        MediaQuery.maybeOf(context)?.disableAnimations ?? false;
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+
     return Scaffold(
       resizeToAvoidBottomInset: false,
       body: Stack(
         children: [
-          // 1. Ambient fluid background
-          const Positioned.fill(
-            child: AmbientField(),
-          ),
-
-          // 2. Active branch screen content
+          // 1. Underlying shell pushed gently back in depth when Action Hub opens
           Positioned.fill(
-            child: navigationShell,
-          ),
+            child: RepaintBoundary(
+              child: AnimatedScale(
+                key: const ValueKey('main-shell-depth-push'),
+                scale: _isActionHubOpen ? 0.96 : 1.0,
+                duration: disableAnimations
+                    ? Duration.zero
+                    : _isActionHubOpen
+                        ? const Duration(milliseconds: 300)
+                        : const Duration(milliseconds: 240),
+                curve: _isActionHubOpen
+                    ? SpringCurves.standardCurve
+                    : Curves.easeOutCubic,
+                child: Stack(
+                  children: [
+                    // Ambient fluid background
+                    Positioned.fill(
+                      child: AmbientField(reduceGlass: reduceGlass),
+                    ),
 
-          // 3. Floating Add Button (anchored at bottom-right above nav bar)
-          Positioned(
-            right: 20.0,
-            bottom: 96.0,
-            child: AddButton(
-              onTap: onAddTask ?? () => AddEditTaskSheet.show(context),
-              heroTag: 'add-task-button',
+                    // Active branch screen content
+                    Positioned.fill(
+                      child: widget.navigationShell,
+                    ),
+
+                    // Floating glass navigation bar at bottom
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: FloatingNav(
+                        selectedIndex: widget.navigationShell.currentIndex,
+                        onDestinationSelected: _onDestinationSelected,
+                        reduceGlass: reduceGlass,
+                      ),
+                    ),
+
+                    // Subtle depth scrim as shell recedes
+                    Positioned.fill(
+                      child: IgnorePointer(
+                        child: AnimatedOpacity(
+                          opacity: _isActionHubOpen ? 0.08 : 0.0,
+                          duration: disableAnimations
+                              ? Duration.zero
+                              : const Duration(milliseconds: 240),
+                          child: const ColoredBox(color: Colors.black),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
 
-          // 4. Floating glass navigation bar at bottom
+          // 2. Persistent Action Hub Button across all 3 primary destinations
           Positioned(
-            left: 0,
-            right: 0,
-            bottom: 0,
-            child: FloatingNav(
-              selectedIndex: navigationShell.currentIndex,
-              onDestinationSelected: _onDestinationSelected,
+            right: 20.0,
+            bottom: 16.0 + bottomInset + FloatingNav.height + 14.0,
+            child: IgnorePointer(
+              ignoring: _isActionHubOpen,
+              child: ExcludeSemantics(
+                excluding: _isActionHubOpen,
+                child: AnimatedScale(
+                  scale: _isActionHubOpen ? 0.78 : 1.0,
+                  duration: disableAnimations
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  curve: _isActionHubOpen
+                      ? Curves.easeInCubic
+                      : SpringCurves.snappyCurve,
+                  child: AnimatedOpacity(
+                    opacity: _isActionHubOpen ? 0.0 : 1.0,
+                    duration: disableAnimations
+                        ? Duration.zero
+                        : const Duration(milliseconds: 180),
+                    curve: Curves.easeOut,
+                    child: AddButton(
+                      key: const ValueKey('main-shell-action-hub-button'),
+                      onTap: _openActionHub,
+                    ),
+                  ),
+                ),
+              ),
             ),
           ),
         ],

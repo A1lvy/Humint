@@ -406,4 +406,37 @@ class AppLocalizationsId extends AppLocalizations {
 
   @override
   String get sunday => 'Minggu';
+
+  @override
+  String get navFocus => 'Fokus';
+
+  @override
+  String get focusModeTitle => 'Mode Fokus';
+
+  @override
+  String get focusSchedulesSection => 'JADWAL FOKUS';
+
+  @override
+  String get focusAddSchedule => 'Tambah Jadwal';
+
+  @override
+  String get focusBlockedApps => 'Aplikasi Diblokir';
+
+  @override
+  String get focusAllowedApps => 'Aplikasi Diizinkan (Pengecualian)';
+
+  @override
+  String get focusQuickStart => 'Mulai Fokus Cepat';
+
+  @override
+  String get focusEndSession => 'Akhiri Sesi';
+
+  @override
+  String get settingsNotificationsSection => 'NOTIFIKASI & PENGINGAT';
+
+  @override
+  String get settingsRemindersToggle => 'Pengingat Tugas';
+
+  @override
+  String get settingsFocusNotifications => 'Notifikasi Mode Fokus';
 }

@@ -155,5 +155,16 @@
   "yesterday": "Kemarin",
   "friday": "Jumat",
   "saturday": "Sabtu",
-  "sunday": "Minggu"
+  "sunday": "Minggu",
+  "navFocus": "Fokus",
+  "focusModeTitle": "Mode Fokus",
+  "focusSchedulesSection": "JADWAL FOKUS",
+  "focusAddSchedule": "Tambah Jadwal",
+  "focusBlockedApps": "Aplikasi Diblokir",
+  "focusAllowedApps": "Aplikasi Diizinkan (Pengecualian)",
+  "focusQuickStart": "Mulai Fokus Cepat",
+  "focusEndSession": "Akhiri Sesi",
+  "settingsNotificationsSection": "NOTIFIKASI & PENGINGAT",
+  "settingsRemindersToggle": "Pengingat Tugas",
+  "settingsFocusNotifications": "Notifikasi Mode Fokus"
 }

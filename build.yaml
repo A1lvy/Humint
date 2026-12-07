@@ -10,6 +10,7 @@ targets:
           - lib/core/database/**
           - lib/features/**/data/*_table.dart
       riverpod_generator:
+        enabled: false
         generate_for:
           - lib/**/*_provider.dart
           - lib/**/*_providers.dart
