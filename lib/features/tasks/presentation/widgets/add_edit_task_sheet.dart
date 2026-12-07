@@ -9,6 +9,7 @@ import 'package:humint/core/theme/glass_tokens.dart';
 import 'package:humint/core/utils/date_utils.dart';
 import 'package:humint/core/utils/human_time.dart';
 import 'package:humint/core/widgets/glass_surface.dart';
+import 'package:humint/features/settings/data/settings_provider.dart';
 import 'package:humint/features/subjects/data/subject_providers.dart';
 import 'package:humint/features/subjects/domain/subject.dart';
 import 'package:humint/features/tasks/data/task_providers.dart';
@@ -192,14 +193,28 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
     if (!mounted) return;
 
     final time = pickedTime ?? const TimeOfDay(hour: 23, minute: 59);
-    setState(() {
-      _selectedDueAt = DateTime(
+    _applySelectedDueAt(
+      DateTime(
         pickedDate.year,
         pickedDate.month,
         pickedDate.day,
         time.hour,
         time.minute,
-      );
+      ),
+    );
+  }
+
+  void _applySelectedDueAt(DateTime dueAt) {
+    final wasNull = _selectedDueAt == null;
+    final defaultOffset = ref.read(settingsProvider).defaultReminderOffsetMinutes;
+    setState(() {
+      _selectedDueAt = dueAt;
+      if (!_isEditing &&
+          wasNull &&
+          _selectedReminderOffset == null &&
+          defaultOffset != null) {
+        _selectedReminderOffset = defaultOffset;
+      }
     });
   }
 
@@ -738,9 +753,7 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
                 isSelected: _selectedDueAt != null &&
                     AppDateUtils.isSameDay(_selectedDueAt!, now),
                 isDark: isDark,
-                onTap: () {
-                  setState(() => _selectedDueAt = AppDateUtils.todayEndOfDay());
-                },
+                onTap: () => _applySelectedDueAt(AppDateUtils.todayEndOfDay()),
               ),
               const SizedBox(width: 8),
               _PresetChip(
@@ -751,10 +764,8 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
                       now.add(const Duration(days: 1)),
                     ),
                 isDark: isDark,
-                onTap: () {
-                  setState(
-                      () => _selectedDueAt = AppDateUtils.tomorrowEndOfDay());
-                },
+                onTap: () =>
+                    _applySelectedDueAt(AppDateUtils.tomorrowEndOfDay()),
               ),
               const SizedBox(width: 8),
               _PresetChip(
@@ -765,9 +776,7 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
                       AppDateUtils.nextFriday(),
                     ),
                 isDark: isDark,
-                onTap: () {
-                  setState(() => _selectedDueAt = AppDateUtils.nextFriday());
-                },
+                onTap: () => _applySelectedDueAt(AppDateUtils.nextFriday()),
               ),
               const SizedBox(width: 8),
               _PresetChip(
@@ -778,9 +787,7 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
                       AppDateUtils.nextWeek(),
                     ),
                 isDark: isDark,
-                onTap: () {
-                  setState(() => _selectedDueAt = AppDateUtils.nextWeek());
-                },
+                onTap: () => _applySelectedDueAt(AppDateUtils.nextWeek()),
               ),
               const SizedBox(width: 8),
               // Manual Picker Button
@@ -1048,9 +1055,22 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
   Future<void> _selectReminder(int? minutes) async {
     setState(() => _selectedReminderOffset = minutes);
     if (minutes != null) {
-      await ref
+      final granted = await ref
           .read(notificationServiceProvider)
           .requestPermissionsContextually();
+      if (!granted && mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Izin notifikasi belum aktif. Aktifkan di Pengaturan agar pengingat dapat berjalan.',
+            ),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        );
+      }
     }
   }
 
@@ -1085,43 +1105,65 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
       (label: '1 hari sblm', value: 1440),
     ];
 
-    return Opacity(
-      opacity: disabled ? 0.45 : 1.0,
-      child: IgnorePointer(
-        ignoring: disabled,
-        child: SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          physics: const BouncingScrollPhysics(),
-          child: Row(
-            children: [
-              ...options.map((opt) {
-                final isSelected = _selectedReminderOffset == opt.value;
-                return Padding(
-                  padding: const EdgeInsets.only(right: 8),
-                  child: _ReminderChip(
-                    label: opt.label,
-                    isSelected: isSelected,
+    final bool isPastTrigger = _selectedDueAt != null &&
+        _selectedReminderOffset != null &&
+        NotificationService.computeTriggerTime(
+              _selectedDueAt,
+              _selectedReminderOffset,
+            ) ==
+            null;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Opacity(
+          opacity: disabled ? 0.45 : 1.0,
+          child: IgnorePointer(
+            ignoring: disabled,
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              child: Row(
+                children: [
+                  ...options.map((opt) {
+                    final isSelected = _selectedReminderOffset == opt.value;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _ReminderChip(
+                        label: opt.label,
+                        isSelected: isSelected,
+                        isDark: isDark,
+                        ink: ink,
+                        onTap: () => _selectReminder(opt.value),
+                      ),
+                    );
+                  }),
+                  _ReminderChip(
+                    label: isCustomSelected
+                        ? NotificationService.formatShortOffset(
+                            _selectedReminderOffset!,
+                          )
+                        : 'Kustom',
+                    isSelected: isCustomSelected,
                     isDark: isDark,
                     ink: ink,
-                    onTap: () => _selectReminder(opt.value),
+                    onTap: _pickCustomReminder,
                   ),
-                );
-              }),
-              _ReminderChip(
-                label: isCustomSelected
-                    ? NotificationService.formatShortOffset(
-                        _selectedReminderOffset!,
-                      )
-                    : 'Kustom',
-                isSelected: isCustomSelected,
-                isDark: isDark,
-                ink: ink,
-                onTap: _pickCustomReminder,
+                ],
               ),
-            ],
+            ),
           ),
         ),
-      ),
+        if (isPastTrigger) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Waktu pengingat sudah terlewat — pilih jarak lebih dekat atau ubah tenggat.',
+            style: AppTextTheme.meta(color: AppColors.ember).copyWith(
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

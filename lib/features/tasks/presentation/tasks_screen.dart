@@ -4,9 +4,13 @@ import 'package:go_router/go_router.dart';
 import 'package:humint/core/routing/app_router.dart';
 import 'package:humint/core/theme/app_colors.dart';
 import 'package:humint/core/theme/app_text_theme.dart';
+import 'package:humint/core/theme/glass_tokens.dart';
 import 'package:humint/core/utils/human_time.dart';
 import 'package:humint/core/widgets/filter_pills.dart';
+import 'package:humint/core/widgets/glass_surface.dart';
 import 'package:humint/core/widgets/skeleton_shimmer.dart';
+import 'package:humint/features/focus/data/focus_providers.dart';
+import 'package:humint/features/focus/domain/focus_session.dart';
 import 'package:humint/features/subjects/data/subject_providers.dart';
 import 'package:humint/features/subjects/domain/subject.dart';
 import 'package:humint/features/tasks/data/task_providers.dart';
@@ -140,6 +144,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     final subjectsAsync = ref.watch(subjectsProvider);
     final selectedSubjectId = ref.watch(selectedSubjectIdProvider);
     final tasksAsync = ref.watch(allFilteredTasksProvider);
+    final activeFocusSession = ref.watch(activeFocusSessionProvider).valueOrNull;
 
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -163,6 +168,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                   subjects: subjects,
                   subjectMap: subjectMap,
                   selectedSubjectId: selectedSubjectId,
+                  activeFocusSession: activeFocusSession,
                   ink: ink,
                   inkMuted: inkMuted,
                   isDark: isDark,
@@ -221,6 +227,7 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
     required List<Subject> subjects,
     required Map<String, Subject> subjectMap,
     required String? selectedSubjectId,
+    required FocusSession? activeFocusSession,
     required Color ink,
     required Color inkMuted,
     required bool isDark,
@@ -325,6 +332,43 @@ class _TasksScreenState extends ConsumerState<TasksScreen> {
                     color: activeTasks.isEmpty ? inkMuted : AppColors.ember,
                   ),
                 ),
+                if (activeFocusSession != null) ...[
+                  const SizedBox(height: 12.0),
+                  InkWell(
+                    onTap: () => context.push(AppRoutes.focus),
+                    borderRadius: BorderRadius.circular(18),
+                    child: GlassSurface(
+                      variant: GlassVariant.card,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            PhosphorIconsFill.shieldCheck,
+                            size: 18,
+                            color: AppColors.ember,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              'Mode Fokus aktif · ${activeFocusSession.label}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: AppTextTheme.label(color: ink),
+                            ),
+                          ),
+                          Icon(
+                            PhosphorIconsRegular.caretRight,
+                            size: 16,
+                            color: inkMuted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 18.0),
               ],
             ),

@@ -12,6 +12,18 @@ import 'package:humint/features/tasks/domain/task.dart';
 import 'package:timezone/data/latest_all.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
+/// Status summary of OS-level notification and exact-alarm permissions.
+@immutable
+class NotificationPermissionStatus {
+  const NotificationPermissionStatus({
+    required this.notificationsEnabled,
+    required this.exactAlarmsAllowed,
+  });
+
+  final bool notificationsEnabled;
+  final bool exactAlarmsAllowed;
+}
+
 /// Abstract contract for task notification scheduling and cancellation.
 /// Allows [LocalTaskRepository] and tests to interact cleanly without
 /// binding directly to native platform channels.
@@ -31,6 +43,7 @@ abstract class NotificationScheduler {
 abstract class NotificationBackend {
   Future<void> initialize({
     required void Function(String? payload) onTap,
+    void Function(String? payload, String actionId)? onAction,
   });
 
   Future<String?> getLaunchPayload();
@@ -50,6 +63,16 @@ abstract class NotificationBackend {
     required tz.TZDateTime scheduledDate,
     required bool exact,
     required String payload,
+    bool isFocusChannel = false,
+    bool includeTaskActions = false,
+  });
+
+  Future<void> showInstant({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+    bool isFocusChannel = false,
   });
 
   Future<void> cancel(int id);
@@ -71,6 +94,15 @@ class FlutterNotificationBackend implements NotificationBackend {
   static const String channelDescription =
       'Notifikasi pengingat tugas yang akan segera tenggat';
 
+  static const String focusChannelId = 'humint_focus';
+  static const String focusChannelName = 'Mode Fokus';
+  static const String focusChannelDescription =
+      'Notifikasi jadwal, pengingat, dan status sesi fokus';
+
+  static const String taskCategoryId = 'humint_task_reminder';
+  static const String actionMarkDone = 'mark_done';
+  static const String actionSnooze15m = 'snooze_15m';
+
   fln.AndroidFlutterLocalNotificationsPlugin? get _android =>
       _plugin.resolvePlatformSpecificImplementation<
           fln.AndroidFlutterLocalNotificationsPlugin>();
@@ -82,15 +114,31 @@ class FlutterNotificationBackend implements NotificationBackend {
   @override
   Future<void> initialize({
     required void Function(String? payload) onTap,
+    void Function(String? payload, String actionId)? onAction,
   }) async {
     const androidSettings =
         fln.AndroidInitializationSettings('@mipmap/ic_launcher');
-    const darwinSettings = fln.DarwinInitializationSettings(
+    final darwinSettings = fln.DarwinInitializationSettings(
       requestAlertPermission: false,
       requestBadgePermission: false,
       requestSoundPermission: false,
+      notificationCategories: [
+        fln.DarwinNotificationCategory(
+          taskCategoryId,
+          actions: [
+            fln.DarwinNotificationAction.plain(
+              actionMarkDone,
+              'Tandai selesai',
+            ),
+            fln.DarwinNotificationAction.plain(
+              actionSnooze15m,
+              'Tunda 15 mnt',
+            ),
+          ],
+        ),
+      ],
     );
-    const settings = fln.InitializationSettings(
+    final settings = fln.InitializationSettings(
       android: androidSettings,
       iOS: darwinSettings,
     );
@@ -98,17 +146,30 @@ class FlutterNotificationBackend implements NotificationBackend {
     await _plugin.initialize(
       settings,
       onDidReceiveNotificationResponse: (response) {
-        onTap(response.payload);
+        final actionId = response.actionId;
+        if (actionId != null && actionId.isNotEmpty) {
+          onAction?.call(response.payload, actionId);
+        } else {
+          onTap(response.payload);
+        }
       },
     );
 
-    const channel = fln.AndroidNotificationChannel(
+    const reminderChannel = fln.AndroidNotificationChannel(
       channelId,
       channelName,
       description: channelDescription,
       importance: fln.Importance.high,
     );
-    await _android?.createNotificationChannel(channel);
+    await _android?.createNotificationChannel(reminderChannel);
+
+    const focusChannel = fln.AndroidNotificationChannel(
+      focusChannelId,
+      focusChannelName,
+      description: focusChannelDescription,
+      importance: fln.Importance.high,
+    );
+    await _android?.createNotificationChannel(focusChannel);
   }
 
   @override
@@ -170,6 +231,49 @@ class FlutterNotificationBackend implements NotificationBackend {
     return true;
   }
 
+  fln.NotificationDetails _buildDetails({
+    required bool isFocusChannel,
+    required bool includeTaskActions,
+  }) {
+    final androidActions = includeTaskActions
+        ? const <fln.AndroidNotificationAction>[
+            fln.AndroidNotificationAction(
+              actionMarkDone,
+              'Tandai selesai',
+              showsUserInterface: true,
+              cancelNotification: true,
+            ),
+            fln.AndroidNotificationAction(
+              actionSnooze15m,
+              'Tunda 15 mnt',
+              showsUserInterface: true,
+              cancelNotification: true,
+            ),
+          ]
+        : null;
+
+    return fln.NotificationDetails(
+      android: fln.AndroidNotificationDetails(
+        isFocusChannel ? focusChannelId : channelId,
+        isFocusChannel ? focusChannelName : channelName,
+        channelDescription:
+            isFocusChannel ? focusChannelDescription : channelDescription,
+        importance: fln.Importance.high,
+        priority: fln.Priority.high,
+        color: AppColors.ember,
+        actions: androidActions,
+      ),
+      iOS: fln.DarwinNotificationDetails(
+        presentAlert: true,
+        presentBadge: true,
+        presentSound: true,
+        presentBanner: true,
+        presentList: true,
+        categoryIdentifier: includeTaskActions ? taskCategoryId : null,
+      ),
+    );
+  }
+
   @override
   Future<void> zonedSchedule({
     required int id,
@@ -178,23 +282,12 @@ class FlutterNotificationBackend implements NotificationBackend {
     required tz.TZDateTime scheduledDate,
     required bool exact,
     required String payload,
+    bool isFocusChannel = false,
+    bool includeTaskActions = false,
   }) async {
-    const details = fln.NotificationDetails(
-      android: fln.AndroidNotificationDetails(
-        channelId,
-        channelName,
-        channelDescription: channelDescription,
-        importance: fln.Importance.high,
-        priority: fln.Priority.high,
-        color: AppColors.ember,
-      ),
-      iOS: fln.DarwinNotificationDetails(
-        presentAlert: true,
-        presentBadge: true,
-        presentSound: true,
-        presentBanner: true,
-        presentList: true,
-      ),
+    final details = _buildDetails(
+      isFocusChannel: isFocusChannel,
+      includeTaskActions: includeTaskActions,
     );
 
     await _plugin.zonedSchedule(
@@ -210,6 +303,21 @@ class FlutterNotificationBackend implements NotificationBackend {
           fln.UILocalNotificationDateInterpretation.absoluteTime,
       payload: payload,
     );
+  }
+
+  @override
+  Future<void> showInstant({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+    bool isFocusChannel = false,
+  }) async {
+    final details = _buildDetails(
+      isFocusChannel: isFocusChannel,
+      includeTaskActions: false,
+    );
+    await _plugin.show(id, title, body, details, payload: payload);
   }
 
   @override
@@ -235,34 +343,60 @@ class FlutterNotificationBackend implements NotificationBackend {
 /// - Contextual Android 13+ notification & Android 14+ exact alarm permissions
 /// - Exact alarm scheduling with automatic inexact fallback
 /// - Reboot / timezone-change rescheduling
-/// - Deep-link payload extraction (`humint://task/{id}`)
+/// - Deep-link payload extraction (`humint://task/{id}` & `humint://focus`)
+/// - Task reminder actions (mark done / snooze 15m)
+/// - Focus Mode pre-start, start, and completion notifications
 class NotificationService implements NotificationScheduler {
-  NotificationService._({NotificationBackend? backend})
-      : _backend = backend ?? FlutterNotificationBackend();
+  NotificationService._({
+    NotificationBackend? backend,
+    DateTime Function()? nowProvider,
+  })  : _backend = backend ?? FlutterNotificationBackend(),
+        _now = nowProvider ?? DateTime.now;
 
   /// Testable constructor allowing injection of a fake/mock [NotificationBackend].
   @visibleForTesting
-  NotificationService.forTesting(NotificationBackend backend)
-      : _backend = backend;
+  NotificationService.forTesting(
+    NotificationBackend backend, {
+    DateTime Function()? nowProvider,
+  })  : _backend = backend,
+        _now = nowProvider ?? DateTime.now;
 
   static final NotificationService instance = NotificationService._();
 
   final NotificationBackend _backend;
+  final DateTime Function() _now;
 
   bool _initialized = false;
   bool _timezonesLoaded = false;
   bool _exactPermissionPrompted = false;
+  bool remindersEnabled = true;
+  bool focusNotificationsEnabled = true;
   String? _currentTimezoneName;
   void Function(String taskId)? _onTaskTap;
+  VoidCallback? _onFocusTap;
+  Future<void> Function(String taskId, String actionId)? _onTaskAction;
 
   String? get currentTimezoneName => _currentTimezoneName;
 
   /// Deterministic, collision-resistant positive 31-bit notification ID
   /// mapped from a task UUID string using FNV-1a.
   static int notificationIdForTaskId(String taskId) {
+    return _fnv1a31(taskId);
+  }
+
+  /// Deterministic positive 31-bit notification ID for focus schedule events.
+  static int notificationIdForFocusEvent(
+    String scheduleId,
+    int weekday,
+    String kind,
+  ) {
+    return _fnv1a31('focus:$scheduleId:$weekday:$kind');
+  }
+
+  static int _fnv1a31(String input) {
     var hash = 0x811C9DC5;
-    for (var i = 0; i < taskId.length; i++) {
-      hash ^= taskId.codeUnitAt(i);
+    for (var i = 0; i < input.length; i++) {
+      hash ^= input.codeUnitAt(i);
       hash = (hash * 0x01000193) & 0x7FFFFFFF;
     }
     return hash == 0 ? 1 : hash;
@@ -290,11 +424,39 @@ class NotificationService implements NotificationScheduler {
   /// Deep-link payload encoding for task notifications.
   static String buildPayload(String taskId) => 'humint://task/$taskId';
 
+  /// Deep-link payload encoding for focus notifications.
+  static String buildFocusPayload([String? scheduleId]) {
+    if (scheduleId == null || scheduleId.trim().isEmpty) {
+      return 'humint://focus';
+    }
+    return 'humint://focus/${scheduleId.trim()}';
+  }
+
+  /// Returns `true` if [payload] targets the Mode Fokus screen.
+  static bool isFocusPayload(String? payload) {
+    if (payload == null) return false;
+    final trimmed = payload.trim();
+    if (trimmed == '/focus' || trimmed == 'focus') return true;
+    final uri = Uri.tryParse(trimmed);
+    return uri != null && uri.scheme == 'humint' && uri.host == 'focus';
+  }
+
+  /// Extracts an optional focus schedule ID from `humint://focus/{id}`.
+  static String? extractFocusScheduleIdFromPayload(String? payload) {
+    if (!isFocusPayload(payload)) return null;
+    final uri = Uri.tryParse(payload!.trim());
+    if (uri != null && uri.pathSegments.isNotEmpty) {
+      final id = uri.pathSegments.first.trim();
+      return id.isEmpty ? null : id;
+    }
+    return null;
+  }
+
   /// Extracts a task ID from notification payload (`humint://task/{id}` or `/task/{id}` or raw ID).
   static String? extractTaskIdFromPayload(String? payload) {
     if (payload == null) return null;
     final trimmed = payload.trim();
-    if (trimmed.isEmpty) return null;
+    if (trimmed.isEmpty || isFocusPayload(trimmed)) return null;
 
     final uri = Uri.tryParse(trimmed);
     if (uri != null && uri.scheme == 'humint' && uri.host == 'task') {
@@ -374,9 +536,17 @@ class NotificationService implements NotificationScheduler {
   /// permissions on app launch (per DECISIONS.md).
   Future<void> initialize({
     void Function(String taskId)? onTaskTap,
+    VoidCallback? onFocusTap,
+    Future<void> Function(String taskId, String actionId)? onTaskAction,
   }) async {
     if (onTaskTap != null) {
       _onTaskTap = onTaskTap;
+    }
+    if (onFocusTap != null) {
+      _onFocusTap = onFocusTap;
+    }
+    if (onTaskAction != null) {
+      _onTaskAction = onTaskAction;
     }
     if (_initialized) return;
 
@@ -384,11 +554,14 @@ class NotificationService implements NotificationScheduler {
 
     try {
       await _backend.initialize(
-        onTap: (payload) {
+        onTap: _handlePayloadTap,
+        onAction: (payload, actionId) {
           final taskId = extractTaskIdFromPayload(payload);
-          if (taskId != null) {
-            _onTaskTap?.call(taskId);
+          if (taskId != null && _onTaskAction != null) {
+            unawaited(_onTaskAction!.call(taskId, actionId));
+            return;
           }
+          _handlePayloadTap(payload);
         },
       );
       _initialized = true;
@@ -399,17 +572,71 @@ class NotificationService implements NotificationScheduler {
     }
   }
 
+  void _handlePayloadTap(String? payload) {
+    if (isFocusPayload(payload)) {
+      _onFocusTap?.call();
+      return;
+    }
+    final taskId = extractTaskIdFromPayload(payload);
+    if (taskId != null) {
+      _onTaskTap?.call(taskId);
+    }
+  }
+
   void setOnTaskTap(void Function(String taskId) callback) {
     _onTaskTap = callback;
   }
 
-  /// Returns the task ID if the app was cold-launched by tapping a notification.
-  Future<String?> getLaunchTaskId() async {
+  void setOnFocusTap(VoidCallback callback) {
+    _onFocusTap = callback;
+  }
+
+  void setOnTaskAction(
+    Future<void> Function(String taskId, String actionId) callback,
+  ) {
+    _onTaskAction = callback;
+  }
+
+  /// Returns raw notification launch payload if app was cold-launched by a notification.
+  Future<String?> getLaunchPayload() async {
     try {
-      final payload = await _backend.getLaunchPayload();
-      return extractTaskIdFromPayload(payload);
+      return await _backend.getLaunchPayload();
     } catch (_) {
       return null;
+    }
+  }
+
+  /// Returns the task ID if the app was cold-launched by tapping a notification.
+  Future<String?> getLaunchTaskId() async {
+    final payload = await getLaunchPayload();
+    return extractTaskIdFromPayload(payload);
+  }
+
+  /// Checks current OS-level notification and exact-alarm permissions without prompting.
+  Future<NotificationPermissionStatus> getPermissionStatus() async {
+    if (kIsWeb) {
+      return const NotificationPermissionStatus(
+        notificationsEnabled: false,
+        exactAlarmsAllowed: false,
+      );
+    }
+    try {
+      final enabled = await _backend.areNotificationsEnabled();
+      final exact = await _backend.canScheduleExactNotifications();
+      return NotificationPermissionStatus(
+        notificationsEnabled: enabled,
+        exactAlarmsAllowed: exact,
+      );
+    } on MissingPluginException {
+      return const NotificationPermissionStatus(
+        notificationsEnabled: true,
+        exactAlarmsAllowed: true,
+      );
+    } catch (_) {
+      return const NotificationPermissionStatus(
+        notificationsEnabled: false,
+        exactAlarmsAllowed: false,
+      );
     }
   }
 
@@ -440,11 +667,57 @@ class NotificationService implements NotificationScheduler {
     }
   }
 
+  Future<void> _zonedScheduleWithFallback({
+    required int id,
+    required String title,
+    required String body,
+    required tz.TZDateTime scheduledDate,
+    required String payload,
+    bool isFocusChannel = false,
+    bool includeTaskActions = false,
+  }) async {
+    try {
+      final canExact = await _backend.canScheduleExactNotifications();
+      try {
+        await _backend.zonedSchedule(
+          id: id,
+          title: title,
+          body: body,
+          scheduledDate: scheduledDate,
+          exact: canExact,
+          payload: payload,
+          isFocusChannel: isFocusChannel,
+          includeTaskActions: includeTaskActions,
+        );
+      } on PlatformException {
+        // Fallback to inexact alarm if exact scheduling is denied at OS level.
+        if (canExact) {
+          await _backend.zonedSchedule(
+            id: id,
+            title: title,
+            body: body,
+            scheduledDate: scheduledDate,
+            exact: false,
+            payload: payload,
+            isFocusChannel: isFocusChannel,
+            includeTaskActions: includeTaskActions,
+          );
+        } else {
+          rethrow;
+        }
+      }
+    } on MissingPluginException {
+      // Safe no-op in widget/unit test environments without plugin channels.
+    } catch (e) {
+      debugPrint('Failed to schedule notification $id: $e');
+    }
+  }
+
   @override
   Future<void> scheduleForTask(Task task, {String? subjectName}) async {
     if (kIsWeb) return;
 
-    if (task.isDone || task.isDeleted) {
+    if (!remindersEnabled || task.isDone || task.isDeleted) {
       await cancelForTask(task.notificationId);
       return;
     }
@@ -452,6 +725,7 @@ class NotificationService implements NotificationScheduler {
     final triggerLocal = computeTriggerTime(
       task.dueAt,
       task.reminderOffsetMinutes,
+      now: _now(),
     );
     if (triggerLocal == null) {
       await cancelForTask(task.notificationId);
@@ -470,36 +744,67 @@ class NotificationService implements NotificationScheduler {
     final body = '${task.title} — $dueLabel';
     final payload = buildPayload(task.id);
 
+    await _zonedScheduleWithFallback(
+      id: task.notificationId,
+      title: title,
+      body: body,
+      scheduledDate: scheduledDate,
+      payload: payload,
+      isFocusChannel: false,
+      includeTaskActions: true,
+    );
+  }
+
+  /// Snoozes a task reminder by [duration] from now (defaults to 15 minutes).
+  Future<void> snoozeTask(
+    Task task, {
+    Duration duration = const Duration(minutes: 15),
+    String? subjectName,
+    DateTime? now,
+  }) async {
+    if (kIsWeb || !remindersEnabled || task.isDone || task.isDeleted) return;
+    if (!_initialized) {
+      await initialize();
+    }
+
+    final triggerLocal = (now ?? _now()).toLocal().add(duration);
+    final scheduledDate = tz.TZDateTime.from(triggerLocal, tz.local);
+    final title = (subjectName != null && subjectName.trim().isNotEmpty)
+        ? 'Ditunda • $subjectName'
+        : 'Pengingat Ditunda';
+    final body = task.dueAt != null
+        ? '${task.title} — ${HumanTime.format(task.dueAt!)}'
+        : task.title;
+
+    await _zonedScheduleWithFallback(
+      id: task.notificationId,
+      title: title,
+      body: body,
+      scheduledDate: scheduledDate,
+      payload: buildPayload(task.id),
+      isFocusChannel: false,
+      includeTaskActions: true,
+    );
+  }
+
+  /// Sends an immediate test notification so users can verify OS notification delivery.
+  Future<void> sendTestNotification() async {
+    if (kIsWeb) return;
+    if (!_initialized) {
+      await initialize();
+    }
     try {
-      final canExact = await _backend.canScheduleExactNotifications();
-      try {
-        await _backend.zonedSchedule(
-          id: task.notificationId,
-          title: title,
-          body: body,
-          scheduledDate: scheduledDate,
-          exact: canExact,
-          payload: payload,
-        );
-      } on PlatformException {
-        // Fallback to inexact alarm if exact scheduling is denied at OS level.
-        if (canExact) {
-          await _backend.zonedSchedule(
-            id: task.notificationId,
-            title: title,
-            body: body,
-            scheduledDate: scheduledDate,
-            exact: false,
-            payload: payload,
-          );
-        } else {
-          rethrow;
-        }
-      }
+      await _backend.showInstant(
+        id: 900001,
+        title: 'Pengingat Humint Aktif',
+        body: 'Notifikasi tugas dan Mode Fokus siap berjalan di perangkat ini.',
+        payload: buildFocusPayload(),
+        isFocusChannel: false,
+      );
     } on MissingPluginException {
-      // Safe no-op in widget/unit test environments without plugin channels.
+      // Safe no-op in tests.
     } catch (e) {
-      debugPrint('Failed to schedule notification for ${task.id}: $e');
+      debugPrint('Failed to send test notification: $e');
     }
   }
 
@@ -512,6 +817,13 @@ class NotificationService implements NotificationScheduler {
       // Safe no-op in widget/unit test environments.
     } catch (e) {
       debugPrint('Failed to cancel notification $notificationId: $e');
+    }
+  }
+
+  /// Cancels all scheduled reminders for [tasks].
+  Future<void> cancelAllTaskReminders(List<Task> tasks) async {
+    for (final task in tasks) {
+      await cancelForTask(task.notificationId);
     }
   }
 
@@ -558,6 +870,138 @@ class NotificationService implements NotificationScheduler {
 
     await reschedulePendingTasks(pendingTasks, subjectNames: subjectNames);
     return true;
+  }
+
+  // ── Focus Mode Notifications ─────────────────────────────────────────────
+
+  /// Schedules a pre-start reminder before a focus schedule begins.
+  Future<void> scheduleFocusPreStart({
+    required String scheduleId,
+    required String scheduleName,
+    required int weekday,
+    required DateTime triggerLocal,
+    required int minutesBefore,
+    DateTime? now,
+  }) async {
+    if (kIsWeb || !focusNotificationsEnabled) return;
+    if (!triggerLocal.isAfter(now ?? _now())) return;
+    if (!_initialized) await initialize();
+
+    final id = notificationIdForFocusEvent(scheduleId, weekday, 'pre_start');
+    await _zonedScheduleWithFallback(
+      id: id,
+      title: 'Mode Fokus Sebentar Lagi',
+      body: '$scheduleName dimulai dalam $minutesBefore menit.',
+      scheduledDate: tz.TZDateTime.from(triggerLocal, tz.local),
+      payload: buildFocusPayload(scheduleId),
+      isFocusChannel: true,
+    );
+  }
+
+  /// Schedules a notification when a focus schedule starts.
+  Future<void> scheduleFocusStart({
+    required String scheduleId,
+    required String scheduleName,
+    required int weekday,
+    required DateTime triggerLocal,
+    DateTime? now,
+  }) async {
+    if (kIsWeb || !focusNotificationsEnabled) return;
+    if (!triggerLocal.isAfter(now ?? _now())) return;
+    if (!_initialized) await initialize();
+
+    final id = notificationIdForFocusEvent(scheduleId, weekday, 'start');
+    await _zonedScheduleWithFallback(
+      id: id,
+      title: 'Mode Fokus Dimulai',
+      body: '$scheduleName aktif. Aplikasi pengganggu diblokir.',
+      scheduledDate: tz.TZDateTime.from(triggerLocal, tz.local),
+      payload: buildFocusPayload(scheduleId),
+      isFocusChannel: true,
+    );
+  }
+
+  /// Schedules a notification when a focus schedule finishes.
+  Future<void> scheduleFocusEnd({
+    required String scheduleId,
+    required String scheduleName,
+    required int weekday,
+    required DateTime triggerLocal,
+    DateTime? now,
+  }) async {
+    if (kIsWeb || !focusNotificationsEnabled) return;
+    if (!triggerLocal.isAfter(now ?? _now())) return;
+    if (!_initialized) await initialize();
+
+    final id = notificationIdForFocusEvent(scheduleId, weekday, 'end');
+    await _zonedScheduleWithFallback(
+      id: id,
+      title: 'Sesi Fokus Selesai',
+      body: '$scheduleName berakhir. Bagus! Aplikasi dibuka kembali.',
+      scheduledDate: tz.TZDateTime.from(triggerLocal, tz.local),
+      payload: buildFocusPayload(scheduleId),
+      isFocusChannel: true,
+    );
+  }
+
+  /// Shows an immediate notification when a focus session begins.
+  Future<void> showFocusSessionStarted({
+    required String label,
+    required int durationMinutes,
+  }) async {
+    if (kIsWeb || !focusNotificationsEnabled) return;
+    if (!_initialized) await initialize();
+    try {
+      await _backend.showInstant(
+        id: 900101,
+        title: 'Mode Fokus Aktif',
+        body: '$label berjalan selama $durationMinutes menit.',
+        payload: buildFocusPayload(),
+        isFocusChannel: true,
+      );
+    } on MissingPluginException {
+      // Safe no-op in tests.
+    } catch (e) {
+      debugPrint('Failed to show focus start notification: $e');
+    }
+  }
+
+  /// Shows an immediate notification when a focus session finishes.
+  Future<void> showFocusSessionEnded({
+    required String label,
+    int blockedAttempts = 0,
+  }) async {
+    if (kIsWeb || !focusNotificationsEnabled) return;
+    if (!_initialized) await initialize();
+    final body = blockedAttempts > 0
+        ? '$label selesai • $blockedAttempts gangguan berhasil dicegah.'
+        : '$label selesai. Hebat, terus pertahankan!';
+    try {
+      await _backend.showInstant(
+        id: 900102,
+        title: 'Sesi Fokus Selesai',
+        body: body,
+        payload: buildFocusPayload(),
+        isFocusChannel: true,
+      );
+    } on MissingPluginException {
+      // Safe no-op in tests.
+    } catch (e) {
+      debugPrint('Failed to show focus end notification: $e');
+    }
+  }
+
+  /// Cancels all pre-start, start, and end notifications for a focus schedule.
+  Future<void> cancelFocusScheduleNotifications(String scheduleId) async {
+    if (kIsWeb) return;
+    const kinds = ['pre_start', 'start', 'end'];
+    for (var weekday = 1; weekday <= 7; weekday++) {
+      for (final kind in kinds) {
+        await cancelForTask(
+          notificationIdForFocusEvent(scheduleId, weekday, kind),
+        );
+      }
+    }
   }
 }
 

@@ -34,5 +34,32 @@ void main() {
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getBool(kReduceGlassKey), isTrue);
     });
+
+    test('persists reminder and focus notification settings', () async {
+      final notifier = SettingsNotifier();
+      expect(notifier.state.remindersEnabled, isTrue);
+      expect(notifier.state.defaultReminderOffsetMinutes, isNull);
+      expect(notifier.state.focusNotificationsEnabled, isTrue);
+      expect(notifier.state.focusPreStartMinutes, 5);
+
+      await notifier.setRemindersEnabled(false);
+      await notifier.setDefaultReminderOffset(180);
+      await notifier.setFocusNotificationsEnabled(false);
+      await notifier.setFocusPreStartMinutes(15);
+
+      expect(notifier.state.remindersEnabled, isFalse);
+      expect(notifier.state.defaultReminderOffsetMinutes, 180);
+      expect(notifier.state.focusNotificationsEnabled, isFalse);
+      expect(notifier.state.focusPreStartMinutes, 15);
+
+      await notifier.setDefaultReminderOffset(null);
+      expect(notifier.state.defaultReminderOffsetMinutes, isNull);
+
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getBool(kRemindersEnabledKey), isFalse);
+      expect(prefs.getInt(kDefaultReminderOffsetKey), -1);
+      expect(prefs.getBool(kFocusNotificationsEnabledKey), isFalse);
+      expect(prefs.getInt(kFocusPreStartMinutesKey), 15);
+    });
   });
 }

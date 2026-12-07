@@ -12,6 +12,7 @@ import 'package:humint/core/routing/app_router.dart';
 import 'package:humint/core/theme/app_theme.dart';
 import 'package:humint/core/widgets/home_widget_database_sync.dart';
 import 'package:humint/core/widgets/home_widget_service.dart';
+import 'package:humint/features/focus/data/focus_providers.dart';
 import 'package:humint/features/onboarding/data/onboarding_provider.dart';
 import 'package:humint/features/settings/data/settings_provider.dart';
 import 'package:humint/features/splash/presentation/splash_overlay.dart';
@@ -67,7 +68,10 @@ void main() async {
     NotificationService.instance.initialize(),
     HomeWidgetService.initialize(),
   ]);
-  final notificationTaskId = await NotificationService.instance.getLaunchTaskId();
+  final launchPayload = await NotificationService.instance.getLaunchPayload();
+  final notificationTaskId =
+      NotificationService.extractTaskIdFromPayload(launchPayload);
+  final launchToFocus = NotificationService.isFocusPayload(launchPayload);
   final widgetTaskId = await HomeWidgetService.getLaunchTaskId();
   final launchTaskId = notificationTaskId ?? widgetTaskId;
 
@@ -77,6 +81,7 @@ void main() async {
   final initialLocation = resolveInitialRoute(
     onboardingCompleted: isCompleted,
     launchTaskId: launchTaskId,
+    launchToFocus: launchToFocus,
   );
 
   runApp(
@@ -91,8 +96,10 @@ void main() async {
 String resolveInitialRoute({
   required bool onboardingCompleted,
   String? launchTaskId,
+  bool launchToFocus = false,
 }) {
   if (!onboardingCompleted) return AppRoutes.onboarding;
+  if (launchToFocus) return AppRoutes.focus;
   if (launchTaskId != null && launchTaskId.isNotEmpty) {
     return '/task/$launchTaskId';
   }
@@ -128,10 +135,42 @@ class _HumintAppState extends ConsumerState<HumintApp>
     NotificationService.instance.setOnTaskTap((taskId) {
       _router.push('/task/$taskId');
     });
+    NotificationService.instance.setOnFocusTap(() {
+      _router.go(AppRoutes.focus);
+    });
+    NotificationService.instance.setOnTaskAction((taskId, actionId) async {
+      final taskRepo = ref.read(taskRepositoryProvider);
+      final task = await taskRepo.getById(taskId);
+      if (task == null || task.isDeleted) return;
+
+      if (actionId == FlutterNotificationBackend.actionMarkDone) {
+        await taskRepo.markDone(taskId);
+      } else if (actionId == FlutterNotificationBackend.actionSnooze15m) {
+        final subjects = await ref.read(subjectRepositoryProvider).watchAll().first;
+        final subjectName = task.subjectId != null
+            ? subjects
+                .where((s) => s.id == task.subjectId)
+                .map((s) => s.name)
+                .firstOrNull
+            : null;
+        await NotificationService.instance.snoozeTask(
+          task,
+          subjectName: subjectName,
+        );
+      }
+    });
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      unawaited(_syncFocusMode());
+    });
 
     if (!kIsWeb && HomeWidgetService.isSyncEnabled) {
       _widgetClickSub = HomeWidget.widgetClicked.listen((uri) {
         if (uri == null) return;
+        if (NotificationService.isFocusPayload(uri.toString())) {
+          _router.go(AppRoutes.focus);
+          return;
+        }
         final taskId =
             NotificationService.extractTaskIdFromPayload(uri.toString());
         if (taskId != null) {
@@ -139,7 +178,7 @@ class _HumintAppState extends ConsumerState<HumintApp>
         }
       });
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        _syncWidgets();
+        unawaited(_syncWidgets());
       });
     }
   }
@@ -155,9 +194,15 @@ class _HumintAppState extends ConsumerState<HumintApp>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      _checkTimezoneOnResume();
-      _syncWidgets();
+      unawaited(_checkTimezoneOnResume());
+      unawaited(_syncWidgets());
+      unawaited(_syncFocusMode());
     }
+  }
+
+  Future<void> _syncFocusMode() async {
+    await ref.read(settingsProvider.notifier).initialized;
+    await ref.read(focusControllerProvider.notifier).syncEverything();
   }
 
   Future<void> _syncWidgets() async {
@@ -184,6 +229,9 @@ class _HumintAppState extends ConsumerState<HumintApp>
   @override
   Widget build(BuildContext context) {
     final settings = ref.watch(settingsProvider);
+    NotificationService.instance.remindersEnabled = settings.remindersEnabled;
+    NotificationService.instance.focusNotificationsEnabled =
+        settings.focusNotificationsEnabled;
 
     return MaterialApp.router(
       title: 'Humint',

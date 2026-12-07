@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import 'package:humint/features/catalog/presentation/catalog_screen.dart';
+import 'package:humint/features/focus/presentation/focus_screen.dart';
 import 'package:humint/features/onboarding/presentation/onboarding_screen.dart';
 import 'package:humint/features/settings/presentation/settings_screen.dart';
 import 'package:humint/features/stats/presentation/stats_screen.dart';
@@ -14,6 +15,7 @@ abstract final class AppRoutes {
   static const home = '/';
   static const allTasks = '/all';
   static const stats = '/stats';
+  static const focus = '/focus';
   static const onboarding = '/onboarding';
   static const taskDetail = '/task/:id';
   static const subjects = '/subjects';
@@ -30,6 +32,9 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.home}) {
       if (uri.scheme == 'humint') {
         if (uri.host == 'task' && uri.pathSegments.isNotEmpty) {
           return '/task/${uri.pathSegments.first}';
+        }
+        if (uri.host == 'focus') {
+          return AppRoutes.focus;
         }
         return AppRoutes.home;
       }
@@ -70,6 +75,10 @@ GoRouter createAppRouter({String initialLocation = AppRoutes.home}) {
       ),
 
       // ── Full-Screen Routes ────────────────────────────────────────────────────
+      GoRoute(
+        path: AppRoutes.focus,
+        builder: (context, state) => const FocusScreen(),
+      ),
       GoRoute(
         path: AppRoutes.onboarding,
         builder: (context, state) => const OnboardingScreen(),

@@ -24,10 +24,15 @@
 - **flutter_riverpod** with code generation (`riverpod_annotation`). All providers in `*.g.dart` files (excluded from analysis).
 
 ## Database
-- **Drift** with SQLite. Migrations versioned from day one.
-- **Soft delete**: tasks use `deletedAt` nullable column. Never hard-delete tasks.
-- **Sync-ready columns**: UUID text IDs, `updatedAt`, `deletedAt`, `syncState` (int, default 0) on tasks table for future Supabase/Firebase sync without schema migration.
+- **Drift** with SQLite. Migrations versioned from day one (`schemaVersion = 2` adds `focus_schedules`, `focus_app_rules`, and `focus_sessions` tables).
+- **Soft delete**: tasks and focus schedules use `deletedAt` nullable column. Never hard-delete user data.
+- **Sync-ready columns**: UUID text IDs, `updatedAt`, `deletedAt`, `syncState` (int, default 0) on tasks and focus schedules tables for future Supabase/Firebase sync without schema migration.
 - Timestamps stored in UTC, displayed in device local time.
+
+## Focus Mode & App Blocking
+- **Cross-platform policy engine**: `FocusBlockPolicy` enforces precedence (`system-safe apps > explicit allowed exceptions > blocked packages`) so Humint, dialer/emergency, and system settings are never locked out.
+- **Android**: `MethodChannel("com.humint.app/focus_blocker")` bridges to `FocusConfigStore` (`SharedPreferences`), `FocusScheduleAlarmReceiver` (`AlarmManager` exact/inexact + `BOOT_COMPLETED` / `TIMEZONE_CHANGED` rescheduling), `FocusMonitorService` (`FOREGROUND_SERVICE_SPECIAL_USE` polling `UsageStatsManager` only while a session is active), and `FocusShieldActivity` overlay. Permissions (`PACKAGE_USAGE_STATS`, `SYSTEM_ALERT_WINDOW`) are requested contextually in the Mode Fokus dashboard.
+- **iOS**: `AppDelegate.swift` exposes the same `com.humint.app/focus_blocker` channel with `platformMode: "ios_guided"` (synced session state in `UserDefaults`, scheduled local notifications, curated + custom app rule lists, and in-app `FocusShieldOverlay`). Restricted `FamilyControls` entitlements are intentionally omitted until Apple developer approval is configured, preserving clean iOS builds.
 
 ## Notifications
 - Use `zonedSchedule` for all reminders.

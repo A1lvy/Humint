@@ -1,17 +1,27 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:humint/core/notifications/notification_service.dart';
 import 'package:humint/core/routing/app_router.dart';
 import 'package:humint/core/theme/app_colors.dart';
 import 'package:humint/core/theme/app_text_theme.dart';
 import 'package:humint/core/theme/glass_tokens.dart';
 import 'package:humint/core/widgets/glass_surface.dart';
+import 'package:humint/features/focus/data/focus_providers.dart';
 import 'package:humint/features/settings/data/package_info_provider.dart';
 import 'package:humint/features/settings/data/settings_provider.dart';
+import 'package:humint/features/subjects/data/subject_providers.dart';
 import 'package:humint/features/tasks/data/task_providers.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:share_plus/share_plus.dart';
+
+/// Provider resolving current OS notification and exact-alarm permission status.
+final notificationPermissionStatusProvider =
+    FutureProvider.autoDispose<NotificationPermissionStatus>((ref) {
+  return ref.watch(notificationServiceProvider).getPermissionStatus();
+});
 
 /// Comprehensive settings and configuration screen for Humint.
 class SettingsScreen extends ConsumerWidget {
@@ -129,7 +139,20 @@ class SettingsScreen extends ConsumerWidget {
                   ref, settings.reduceGlass, isDark, ink, inkMuted),
               const SizedBox(height: 28.0),
 
-              // ── Section 2: Akademik ─────────────────────────────────────
+              // ── Section 2: Notifikasi & Pengingat ───────────────────────
+              _buildSectionHeader('NOTIFIKASI & PENGINGAT', inkMuted),
+              const SizedBox(height: 10.0),
+              _buildNotificationSection(
+                context,
+                ref,
+                settings,
+                isDark,
+                ink,
+                inkMuted,
+              ),
+              const SizedBox(height: 28.0),
+
+              // ── Section 3: Akademik ─────────────────────────────────────
               _buildSectionHeader('AKADEMIK', inkMuted),
               const SizedBox(height: 10.0),
               _buildActionTile(
@@ -141,6 +164,18 @@ class SettingsScreen extends ConsumerWidget {
                 ink: ink,
                 inkMuted: inkMuted,
                 onTap: () => context.push(AppRoutes.subjects),
+              ),
+              const SizedBox(height: 12.0),
+              _buildActionTile(
+                icon: PhosphorIconsRegular.shieldCheck,
+                iconColor: AppColors.ember,
+                title: 'Mode Fokus & Blokir Aplikasi',
+                subtitle:
+                    'Atur jadwal belajar otomatis, aplikasi diblokir & pengecualian',
+                isDark: isDark,
+                ink: ink,
+                inkMuted: inkMuted,
+                onTap: () => context.push(AppRoutes.focus),
               ),
               const SizedBox(height: 28.0),
 
@@ -169,6 +204,338 @@ class SettingsScreen extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildNotificationSection(
+    BuildContext context,
+    WidgetRef ref,
+    SettingsState settings,
+    bool isDark,
+    Color ink,
+    Color inkMuted,
+  ) {
+    final permAsync = ref.watch(notificationPermissionStatusProvider);
+    final perm = permAsync.valueOrNull;
+    final bool notificationsGranted = perm?.notificationsEnabled ?? false;
+    final bool exactGranted = perm?.exactAlarmsAllowed ?? true;
+
+    const defaultOptions = [
+      (label: 'Tidak ada', value: null),
+      (label: '1 jam', value: 60),
+      (label: '3 jam', value: 180),
+      (label: '1 hari', value: 1440),
+    ];
+
+    return Column(
+      children: [
+        GlassSurface(
+          variant: GlassVariant.card,
+          padding: const EdgeInsets.all(16.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8.0),
+                    decoration: BoxDecoration(
+                      color: (notificationsGranted
+                              ? AppColors.subjectSage
+                              : AppColors.ember)
+                          .withValues(alpha: 0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      notificationsGranted
+                          ? PhosphorIconsFill.bellRinging
+                          : PhosphorIconsRegular.bellSlash,
+                      size: 20,
+                      color: notificationsGranted
+                          ? AppColors.subjectSage
+                          : AppColors.ember,
+                    ),
+                  ),
+                  const SizedBox(width: 12.0),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          notificationsGranted
+                              ? 'Izin Notifikasi Aktif'
+                              : 'Izin Notifikasi Belum Aktif',
+                          style: AppTextTheme.taskTitle(color: ink)
+                              .copyWith(fontSize: 15),
+                        ),
+                        const SizedBox(height: 2.0),
+                        Text(
+                          notificationsGranted
+                              ? (exactGranted
+                                  ? 'Alarm tepat waktu siap berjalan.'
+                                  : 'Alarm tepat waktu belum diizinkan (mode hemat aktif).')
+                              : 'Aktifkan agar pengingat tugas dan Mode Fokus dapat muncul.',
+                          style: AppTextTheme.meta(color: inkMuted)
+                              .copyWith(fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12.0),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: () async {
+                        final notif = ref.read(notificationServiceProvider);
+                        if (!notificationsGranted) {
+                          final ok =
+                              await notif.requestPermissionsContextually();
+                          ref.invalidate(notificationPermissionStatusProvider);
+                          if (!ok) {
+                            await ref
+                                .read(focusPlatformBridgeProvider)
+                                .openAppNotificationSettings();
+                          }
+                        } else {
+                          await ref
+                              .read(focusPlatformBridgeProvider)
+                              .openAppNotificationSettings();
+                        }
+                      },
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: ink,
+                        side: BorderSide(color: inkMuted.withValues(alpha: 0.3)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: Text(
+                        notificationsGranted ? 'Pengaturan OS' : 'Aktifkan',
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10.0),
+                  Expanded(
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        final notif = ref.read(notificationServiceProvider);
+                        await notif.requestPermissionsContextually();
+                        await notif.sendTestNotification();
+                        ref.invalidate(notificationPermissionStatusProvider);
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Notifikasi uji dikirim'),
+                            ),
+                          );
+                        }
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppColors.ember,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                      ),
+                      child: const Text('Uji Notifikasi'),
+                    ),
+                  ),
+                ],
+              ),
+              if (notificationsGranted && !exactGranted) ...[
+                const SizedBox(height: 10.0),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () async {
+                      await ref
+                          .read(focusPlatformBridgeProvider)
+                          .requestExactAlarmPermission();
+                      ref.invalidate(notificationPermissionStatusProvider);
+                    },
+                    icon: const Icon(
+                      PhosphorIconsRegular.alarm,
+                      size: 16,
+                      color: AppColors.ember,
+                    ),
+                    label: const Text('Izinkan Alarm Tepat Waktu'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.ember,
+                      side: BorderSide(
+                        color: AppColors.ember.withValues(alpha: 0.45),
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 12.0),
+        GlassSurface(
+          variant: GlassVariant.card,
+          padding:
+              const EdgeInsets.symmetric(horizontal: 16.0, vertical: 14.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Pengingat Tugas',
+                          style: AppTextTheme.taskTitle(color: ink)
+                              .copyWith(fontSize: 15),
+                        ),
+                        const SizedBox(height: 2.0),
+                        Text(
+                          'Kirim notifikasi sebelum tenggat tugas tiba.',
+                          style: AppTextTheme.meta(color: inkMuted)
+                              .copyWith(fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch.adaptive(
+                    value: settings.remindersEnabled,
+                    activeTrackColor: AppColors.ember,
+                    onChanged: (val) async {
+                      await ref
+                          .read(settingsProvider.notifier)
+                          .setRemindersEnabled(val);
+                      final notif = ref.read(notificationServiceProvider);
+                      notif.remindersEnabled = val;
+                      final pending = await ref
+                          .read(taskRepositoryProvider)
+                          .getPendingReminders();
+                      if (val) {
+                        await notif.requestPermissionsContextually();
+                        final subjects =
+                            await ref.read(subjectRepositoryProvider).watchAll().first;
+                        final subjectNames = {
+                          for (final s in subjects) s.id: s.name,
+                        };
+                        await notif.reschedulePendingTasks(
+                          pending,
+                          subjectNames: subjectNames,
+                        );
+                      } else {
+                        await notif.cancelAllTaskReminders(pending);
+                      }
+                      ref.invalidate(notificationPermissionStatusProvider);
+                    },
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12.0),
+              Text(
+                'Pengingat Default',
+                style: AppTextTheme.label(color: inkMuted),
+              ),
+              const SizedBox(height: 8.0),
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                physics: const BouncingScrollPhysics(),
+                child: Row(
+                  children: defaultOptions.map((opt) {
+                    final selected =
+                        settings.defaultReminderOffsetMinutes == opt.value;
+                    return Padding(
+                      padding: const EdgeInsets.only(right: 8.0),
+                      child: InkWell(
+                        onTap: () {
+                          unawaited(
+                            ref
+                                .read(settingsProvider.notifier)
+                                .setDefaultReminderOffset(opt.value),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(12),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: selected
+                                ? AppColors.ember.withValues(alpha: 0.15)
+                                : (isDark
+                                    ? const Color(0x0FFFFFFF)
+                                    : const Color(0x0A000000)),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color: selected
+                                  ? AppColors.ember
+                                  : Colors.transparent,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Text(
+                            opt.label,
+                            style: AppTextTheme.label(
+                              color: selected ? AppColors.ember : ink,
+                            ),
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+              const SizedBox(height: 12.0),
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Notifikasi Mode Fokus',
+                          style: AppTextTheme.taskTitle(color: ink)
+                              .copyWith(fontSize: 15),
+                        ),
+                        const SizedBox(height: 2.0),
+                        Text(
+                          'Pengingat menjelang mulai, saat mulai, dan selesai sesi.',
+                          style: AppTextTheme.meta(color: inkMuted)
+                              .copyWith(fontSize: 11),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Switch.adaptive(
+                    value: settings.focusNotificationsEnabled,
+                    activeTrackColor: AppColors.ember,
+                    onChanged: (val) async {
+                      await ref
+                          .read(settingsProvider.notifier)
+                          .setFocusNotificationsEnabled(val);
+                      ref
+                          .read(notificationServiceProvider)
+                          .focusNotificationsEnabled = val;
+                      unawaited(
+                        ref
+                            .read(focusControllerProvider.notifier)
+                            .syncEverything(),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

@@ -36,19 +36,27 @@ class _FakeNotificationBackend implements NotificationBackend {
   String? launchPayload;
 
   final List<_ScheduledCall> scheduledCalls = [];
+  final List<({int id, String title, String body, String payload, bool isFocusChannel})>
+      instantCalls = [];
   final List<int> cancelledIds = [];
   bool initialized = false;
   void Function(String? payload)? _onTap;
+  void Function(String? payload, String actionId)? _onAction;
 
   @override
   Future<void> initialize({
     required void Function(String? payload) onTap,
+    void Function(String? payload, String actionId)? onAction,
   }) async {
     initialized = true;
     _onTap = onTap;
+    _onAction = onAction;
   }
 
   void simulateTap(String payload) => _onTap?.call(payload);
+
+  void simulateAction(String payload, String actionId) =>
+      _onAction?.call(payload, actionId);
 
   @override
   Future<String?> getLaunchPayload() async => launchPayload;
@@ -73,6 +81,8 @@ class _FakeNotificationBackend implements NotificationBackend {
     required tz.TZDateTime scheduledDate,
     required bool exact,
     required String payload,
+    bool isFocusChannel = false,
+    bool includeTaskActions = false,
   }) async {
     if (exact && throwPlatformOnExact) {
       throw PlatformException(code: 'exact_alarms_not_permitted');
@@ -87,6 +97,23 @@ class _FakeNotificationBackend implements NotificationBackend {
         payload: payload,
       ),
     );
+  }
+
+  @override
+  Future<void> showInstant({
+    required int id,
+    required String title,
+    required String body,
+    required String payload,
+    bool isFocusChannel = false,
+  }) async {
+    instantCalls.add((
+      id: id,
+      title: title,
+      body: body,
+      payload: payload,
+      isFocusChannel: isFocusChannel,
+    ));
   }
 
   @override
@@ -323,6 +350,85 @@ void main() {
       expect(service.currentTimezoneName, 'Asia/Makassar');
       expect(backend.scheduledCalls.length, 1);
       expect(backend.scheduledCalls.first.title, 'Pengingat • TKJ');
+    });
+
+    test('supports focus payloads, task actions, snooze, and remindersEnabled gating',
+        () async {
+      expect(NotificationService.isFocusPayload('humint://focus'), isTrue);
+      expect(
+        NotificationService.extractFocusScheduleIdFromPayload(
+          'humint://focus/sched-9',
+        ),
+        'sched-9',
+      );
+      expect(
+        NotificationService.extractTaskIdFromPayload('humint://focus'),
+        isNull,
+      );
+
+      String? actionTaskId;
+      String? actionId;
+      bool focusTapped = false;
+      await service.initialize(
+        onFocusTap: () => focusTapped = true,
+        onTaskAction: (tId, aId) async {
+          actionTaskId = tId;
+          actionId = aId;
+        },
+      );
+
+      backend.simulateTap('humint://focus');
+      expect(focusTapped, isTrue);
+
+      backend.simulateAction('humint://task/t-act', 'mark_done');
+      expect(actionTaskId, 't-act');
+      expect(actionId, 'mark_done');
+
+      final status = await service.getPermissionStatus();
+      expect(status.notificationsEnabled, isTrue);
+      expect(status.exactAlarmsAllowed, isTrue);
+
+      await service.snoozeTask(makeFutureTask(id: 't-snooze'));
+      expect(backend.scheduledCalls.last.payload, 'humint://task/t-snooze');
+
+      await service.sendTestNotification();
+      expect(backend.instantCalls.length, 1);
+
+      // Gating when remindersEnabled is false
+      service.remindersEnabled = false;
+      final gatedTask = makeFutureTask(id: 't-gated');
+      await service.scheduleForTask(gatedTask);
+      expect(backend.cancelledIds, contains(gatedTask.notificationId));
+    });
+
+    test('schedules and cancels focus pre-start, start, and end events',
+        () async {
+      await service.initialize();
+      final future = DateTime.now().add(const Duration(hours: 1));
+
+      await service.scheduleFocusPreStart(
+        scheduleId: 'f1',
+        scheduleName: 'Belajar',
+        weekday: 1,
+        triggerLocal: future,
+        minutesBefore: 5,
+      );
+      await service.scheduleFocusStart(
+        scheduleId: 'f1',
+        scheduleName: 'Belajar',
+        weekday: 1,
+        triggerLocal: future.add(const Duration(minutes: 5)),
+      );
+      await service.scheduleFocusEnd(
+        scheduleId: 'f1',
+        scheduleName: 'Belajar',
+        weekday: 1,
+        triggerLocal: future.add(const Duration(hours: 2)),
+      );
+
+      expect(backend.scheduledCalls.length, 3);
+      await service.cancelFocusScheduleNotifications('f1');
+      expect(backend.cancelledIds.length, 21); // 7 weekdays * 3 kinds
     });
   });
 
