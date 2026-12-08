@@ -54,22 +54,6 @@ object FocusConfigStore {
     @Volatile
     private var cachedLauncherUpdatedAtMs: Long = 0L
 
-    private val ALWAYS_ALLOWED_PACKAGES = setOf(
-        "com.humint.app",
-        "com.android.dialer",
-        "com.google.android.dialer",
-        "com.samsung.android.dialer",
-        "com.android.phone",
-        "com.android.server.telecom",
-        "com.android.emergency",
-        "com.android.systemui",
-        "com.android.settings",
-        "com.android.packageinstaller",
-        "com.google.android.packageinstaller",
-        "com.miui.home",
-        "com.mi.android.globallauncher",
-    )
-
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -159,15 +143,11 @@ object FocusConfigStore {
     }
 
     fun isSystemSafePackage(context: Context, packageName: String): Boolean {
-        val normalized = packageName.trim().lowercase()
-        if (normalized.isEmpty()) return true
-        if (normalized == context.packageName.lowercase()) return true
-        if (ALWAYS_ALLOWED_PACKAGES.contains(normalized)) return true
-        if (normalized == getDefaultLauncherPackage(context)?.lowercase()) return true
-        return normalized.contains("launcher") ||
-            normalized.contains("dialer") ||
-            normalized.contains("emergency") ||
-            normalized.contains("inputmethod")
+        return FocusPackageMatcher.isKnownSystemSafePackage(
+            packageName = packageName,
+            selfPackageName = context.packageName,
+            defaultLauncherPackage = getDefaultLauncherPackage(context),
+        )
     }
 
     fun areFocusNotificationsEnabled(context: Context): Boolean {
@@ -179,7 +159,7 @@ object FocusConfigStore {
     }
 
     fun setArmedAlarms(context: Context, entries: Set<String>) {
-        prefs(context).edit().putStringSet(KEY_ARMED_ALARMS, entries).apply()
+        prefs(context).edit().putStringSet(KEY_ARMED_ALARMS, entries).commit()
     }
 
     fun getDismissedOccurrences(context: Context): Set<String> {
@@ -527,11 +507,16 @@ object FocusConfigStore {
         return parseSchedules(raw)
     }
 
-    fun findActiveSchedule(context: Context, nowMillis: Long): ActiveScheduleMatch? {
+    fun findActiveSchedule(
+        context: Context,
+        nowMillis: Long,
+        excludeScheduleId: String? = null,
+    ): ActiveScheduleMatch? {
         return FocusScheduleEngine.findActiveSchedule(
             schedules = getStoredSchedules(context),
             nowMillis = nowMillis,
             dismissedKeys = getDismissedOccurrences(context),
+            excludeScheduleId = excludeScheduleId,
         )
     }
 

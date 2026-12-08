@@ -103,14 +103,35 @@ class FocusScheduleAlarmReceiver : BroadcastReceiver() {
                             body = body,
                         )
                     }
+                    val overlapping = FocusConfigStore.findActiveSchedule(
+                        context = context,
+                        nowMillis = now,
+                        excludeScheduleId = snap.scheduleId,
+                    )
+                    if (overlapping != null) {
+                        FocusConfigStore.activateValidatedSchedule(context, overlapping)
+                        startMonitorService(context)
+                        if (FocusConfigStore.areFocusNotificationsEnabled(context)) {
+                            val startNotifId = FocusScheduleEngine.requestCodeFor(overlapping.id, 0, "start_notif")
+                            postNotification(
+                                context = context,
+                                id = startNotifId,
+                                title = "Mode Fokus Dimulai",
+                                body = "${overlapping.name} aktif. Aplikasi pengganggu diblokir.",
+                            )
+                        }
+                    }
                 }
                 scheduleAllAlarms(context)
             }
 
             Intent.ACTION_BOOT_COMPLETED,
+            ACTION_QUICKBOOT_POWERON,
+            ACTION_HTC_QUICKBOOT_POWERON,
             Intent.ACTION_MY_PACKAGE_REPLACED,
             Intent.ACTION_TIMEZONE_CHANGED,
-            Intent.ACTION_TIME_CHANGED -> {
+            Intent.ACTION_TIME_CHANGED,
+            ACTION_EXACT_ALARM_PERMISSION_CHANGED -> {
                 val snap = FocusConfigStore.getRawSessionSnapshot(context)
                 if (snap.isActive && snap.wasAutomatic && !snap.scheduleId.isNullOrEmpty()) {
                     val activeMatch = FocusConfigStore.findActiveSchedule(context, now)
@@ -152,6 +173,9 @@ class FocusScheduleAlarmReceiver : BroadcastReceiver() {
         const val ACTION_FOCUS_PRE_START = "com.humint.app.ACTION_FOCUS_PRE_START"
         const val ACTION_FOCUS_START = "com.humint.app.ACTION_FOCUS_START"
         const val ACTION_FOCUS_END = "com.humint.app.ACTION_FOCUS_END"
+        const val ACTION_QUICKBOOT_POWERON = "android.intent.action.QUICKBOOT_POWERON"
+        const val ACTION_HTC_QUICKBOOT_POWERON = "com.htc.intent.action.QUICKBOOT_POWERON"
+        const val ACTION_EXACT_ALARM_PERMISSION_CHANGED = "android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED"
         const val FOCUS_CHANNEL_ID = "humint_focus"
         const val ONGOING_CHANNEL_ID = "humint_focus_ongoing"
 

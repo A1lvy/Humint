@@ -140,12 +140,16 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
   }
 
   Future<void> _confirmStopSession() async {
+    final supportsBlocking =
+        ref.read(focusControllerProvider).capabilities.supportsSystemAppBlocking;
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Akhiri Sesi Fokus?'),
-        content: const Text(
-          'Pemblokiran aplikasi akan dihentikan dan semua aplikasi dibuka kembali.',
+        content: Text(
+          supportsBlocking
+              ? 'Pemblokiran aplikasi akan dihentikan dan semua aplikasi dibuka kembali.'
+              : 'Sesi fokus akan dihentikan lebih awal sebelum waktu target selesai.',
         ),
         actions: [
           TextButton(
@@ -199,6 +203,8 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
     final reduceGlass = ref.watch(settingsProvider).reduceGlass;
 
     final controllerState = ref.watch(focusControllerProvider);
+    final supportsBlocking =
+        controllerState.capabilities.supportsSystemAppBlocking;
     final activeSession = ref.watch(activeFocusSessionProvider).valueOrNull;
     final schedules = ref.watch(focusSchedulesProvider).valueOrNull ?? const [];
     final rules = ref.watch(focusAppRulesProvider).valueOrNull ?? const [];
@@ -250,7 +256,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            'Jadwal belajar otomatis & blokir aplikasi',
+                            supportsBlocking
+                                ? 'Jadwal belajar otomatis & blokir aplikasi'
+                                : 'Jadwal fokus otomatis & pengingat sesi',
                             style: AppTextTheme.meta(color: inkMuted),
                           ),
                         ],
@@ -300,6 +308,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                       )
                     : _buildQuickStartCard(
                         schedules: schedules,
+                        supportsBlocking: supportsBlocking,
                         reduceGlass: reduceGlass,
                         isDark: isDark,
                         ink: ink,
@@ -371,7 +380,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            'Belum ada jadwal fokus otomatis. Buat jadwal belajarmu agar blokir aplikasi aktif tepat waktu.',
+                            supportsBlocking
+                                ? 'Belum ada jadwal fokus otomatis. Buat jadwal belajarmu agar blokir aplikasi aktif tepat waktu.'
+                                : 'Belum ada jadwal fokus otomatis. Buat jadwal belajarmu agar pengingat dan sesi fokus aktif tepat waktu.',
                             style: AppTextTheme.body(color: inkMuted)
                                 .copyWith(fontSize: 13),
                           ),
@@ -399,50 +410,52 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                 ),
               ),
 
-            // ── App Rules Section ────────────────────────────────────────────
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
-                child: Text(
-                  'ATURAN APLIKASI',
-                  style: AppTextTheme.overline(color: inkMuted),
+            // ── App Rules Section (Android System Blocking Only) ──────────────
+            if (supportsBlocking) ...[
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 10),
+                  child: Text(
+                    'ATURAN APLIKASI',
+                    style: AppTextTheme.overline(color: inkMuted),
+                  ),
                 ),
               ),
-            ),
-            SliverToBoxAdapter(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: Column(
-                  children: [
-                    _buildAppRulesSummaryTile(
-                      icon: PhosphorIconsRegular.prohibit,
-                      color: AppColors.ember,
-                      title: 'Aplikasi Diblokir',
-                      subtitle: blockedRules.isEmpty
-                          ? 'Ketuk untuk memilih aplikasi pengganggu'
-                          : '${blockedRules.length} aplikasi ditahan saat fokus',
-                      reduceGlass: reduceGlass,
-                      ink: ink,
-                      inkMuted: inkMuted,
-                      onTap: () => AppRulesSheet.show(context, initialTab: 0),
-                    ),
-                    const SizedBox(height: 10),
-                    _buildAppRulesSummaryTile(
-                      icon: PhosphorIconsRegular.checkCircle,
-                      color: AppColors.subjectSage,
-                      title: 'Aplikasi Diizinkan (Pengecualian)',
-                      subtitle: allowedRules.isEmpty
-                          ? 'Aplikasi penting & belajar tetap bisa dibuka'
-                          : '${allowedRules.length} aplikasi dikecualikan',
-                      reduceGlass: reduceGlass,
-                      ink: ink,
-                      inkMuted: inkMuted,
-                      onTap: () => AppRulesSheet.show(context, initialTab: 1),
-                    ),
-                  ],
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: Column(
+                    children: [
+                      _buildAppRulesSummaryTile(
+                        icon: PhosphorIconsRegular.prohibit,
+                        color: AppColors.ember,
+                        title: 'Aplikasi Diblokir',
+                        subtitle: blockedRules.isEmpty
+                            ? 'Ketuk untuk memilih aplikasi pengganggu'
+                            : '${blockedRules.length} aplikasi ditahan saat fokus',
+                        reduceGlass: reduceGlass,
+                        ink: ink,
+                        inkMuted: inkMuted,
+                        onTap: () => AppRulesSheet.show(context, initialTab: 0),
+                      ),
+                      const SizedBox(height: 10),
+                      _buildAppRulesSummaryTile(
+                        icon: PhosphorIconsRegular.checkCircle,
+                        color: AppColors.subjectSage,
+                        title: 'Aplikasi Diizinkan (Pengecualian)',
+                        subtitle: allowedRules.isEmpty
+                            ? 'Aplikasi penting & belajar tetap bisa dibuka'
+                            : '${allowedRules.length} aplikasi dikecualikan',
+                        reduceGlass: reduceGlass,
+                        ink: ink,
+                        inkMuted: inkMuted,
+                        onTap: () => AppRulesSheet.show(context, initialTab: 1),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+            ],
 
             // Bottom breathing room
             const SliverToBoxAdapter(
@@ -528,7 +541,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '$blockedCount diblokir · $allowedCount pengecualian',
+                      caps.supportsSystemAppBlocking
+                          ? '$blockedCount diblokir · $allowedCount pengecualian'
+                          : 'Mode Fokus Terpandu · Pengingat & layar fokus aktif',
                       style: AppTextTheme.meta(color: inkMuted),
                     ),
                   ],
@@ -626,6 +641,7 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
 
   Widget _buildQuickStartCard({
     required List<FocusSchedule> schedules,
+    required bool supportsBlocking,
     required bool reduceGlass,
     required bool isDark,
     required Color ink,
@@ -672,7 +688,9 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
           Text(
             nextSchedule != null
                 ? 'Jadwal berikutnya: ${nextSchedule.name} (${nextSchedule.formattedTimeRange})'
-                : 'Aktifkan sesi fokus instan untuk menahan aplikasi pengganggu.',
+                : supportsBlocking
+                    ? 'Aktifkan sesi fokus instan untuk menahan aplikasi pengganggu.'
+                    : 'Aktifkan sesi fokus instan dengan pengatur waktu & layar fokus.',
             style: AppTextTheme.meta(color: inkMuted),
           ),
           const SizedBox(height: 14),
@@ -921,21 +939,37 @@ class _FocusScreenState extends ConsumerState<FocusScreen>
     }
 
     return GlassSurface(
+      key: const ValueKey('ios-guided-mode-card'),
       variant: GlassVariant.card,
       reduceGlass: reduceGlass,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.all(16),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            PhosphorIconsRegular.info,
-            size: 18,
-            color: AppColors.subjectSky,
+          const Padding(
+            padding: EdgeInsets.only(top: 2),
+            child: Icon(
+              PhosphorIconsRegular.info,
+              size: 18,
+              color: AppColors.subjectSky,
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              'Mode Fokus Terpandu aktif: jadwal otomatis, notifikasi sesi, dan layar perisai fokus bekerja penuh.',
-              style: AppTextTheme.meta(color: inkMuted),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Mode Fokus Terpandu (iOS)',
+                  style: AppTextTheme.taskTitle(color: ink)
+                      .copyWith(fontSize: 15),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'iOS membatasi pemblokiran aplikasi pihak ketiga secara sistem (Screen Time). Jadwal fokus otomatis, notifikasi pengingat sesi, pengatur waktu, dan Layar Fokus tetap berjalan penuh di perangkat ini.',
+                  style: AppTextTheme.meta(color: inkMuted),
+                ),
+              ],
             ),
           ),
         ],

@@ -64,7 +64,49 @@ object FocusPackageMatcher {
         ),
     )
 
+    private val SYSTEM_SAFE_PACKAGES = setOf(
+        "com.humint.app",
+        "com.android.dialer",
+        "com.google.android.dialer",
+        "com.samsung.android.dialer",
+        "com.android.phone",
+        "com.android.server.telecom",
+        "com.android.incallui",
+        "com.samsung.android.incallui",
+        "com.android.emergency",
+        "com.android.systemui",
+        "com.android.settings",
+        "com.android.packageinstaller",
+        "com.google.android.packageinstaller",
+        "com.android.permissioncontroller",
+        "com.google.android.permissioncontroller",
+        "com.miui.securitycenter",
+        "com.lbe.security.miui",
+        "com.miui.home",
+        "com.mi.android.globallauncher",
+    )
+
     fun normalize(packageName: String): String = packageName.trim().lowercase()
+
+    fun isKnownSystemSafePackage(
+        packageName: String,
+        selfPackageName: String = "com.humint.app",
+        defaultLauncherPackage: String? = null,
+    ): Boolean {
+        val normalized = normalize(packageName)
+        if (normalized.isEmpty()) return true
+        val normalizedSelf = normalize(selfPackageName)
+        if (normalizedSelf.isNotEmpty() && normalized == normalizedSelf) return true
+        if (SYSTEM_SAFE_PACKAGES.contains(normalized)) return true
+        val normalizedLauncher = defaultLauncherPackage?.let { normalize(it) }
+        if (!normalizedLauncher.isNullOrEmpty() && normalized == normalizedLauncher) return true
+        return normalized.contains("launcher") ||
+            normalized.contains("dialer") ||
+            normalized.contains("incallui") ||
+            normalized.contains("emergency") ||
+            normalized.contains("inputmethod") ||
+            normalized.contains("permissioncontroller")
+    }
 
     fun normalizeSet(packages: Collection<String>): Set<String> {
         if (packages.isEmpty()) return emptySet()
@@ -291,6 +333,7 @@ object FocusScheduleEngine {
         nowMillis: Long,
         dismissedKeys: Set<String> = emptySet(),
         timeZone: TimeZone = TimeZone.getDefault(),
+        excludeScheduleId: String? = null,
     ): ActiveScheduleMatch? {
         val cal = Calendar.getInstance(timeZone).apply { timeInMillis = nowMillis }
         val isoWeekday = toIsoWeekday(cal.get(Calendar.DAY_OF_WEEK))
@@ -298,6 +341,7 @@ object FocusScheduleEngine {
         val nowMinutes = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
 
         for (schedule in schedules) {
+            if (excludeScheduleId != null && schedule.id == excludeScheduleId) continue
             if (!schedule.isEnabled || schedule.daysMask == 0 || schedule.id.isEmpty()) continue
             val dayActive = schedule.isDayActive(isoWeekday)
             val prevActive = schedule.isDayActive(prevIsoWeekday)

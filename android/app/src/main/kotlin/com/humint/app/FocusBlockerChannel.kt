@@ -322,7 +322,7 @@ object FocusBlockerChannel {
         for (info in resolveInfos) {
             val pkg = info.activityInfo?.packageName ?: continue
             if (!seen.add(pkg)) continue
-            if (pkg == context.packageName) continue
+            if (FocusConfigStore.isSystemSafePackage(context, pkg)) continue
 
             val appName = info.loadLabel(pm)?.toString()?.trim().orEmpty()
             if (appName.isEmpty()) continue

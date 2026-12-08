@@ -65,12 +65,16 @@ class _FocusShieldOverlayState extends ConsumerState<FocusShieldOverlay> {
   }
 
   Future<void> _confirmEndSession() async {
+    final supportsBlocking =
+        ref.read(focusControllerProvider).capabilities.supportsSystemAppBlocking;
     final shouldEnd = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
         title: const Text('Akhiri Sesi Fokus?'),
-        content: const Text(
-          'Blokir aplikasi akan dinonaktifkan lebih awal sebelum waktu target selesai.',
+        content: Text(
+          supportsBlocking
+              ? 'Blokir aplikasi akan dinonaktifkan lebih awal sebelum waktu target selesai.'
+              : 'Sesi fokus akan dihentikan lebih awal sebelum waktu target selesai.',
         ),
         actions: [
           TextButton(
@@ -108,6 +112,8 @@ class _FocusShieldOverlayState extends ConsumerState<FocusShieldOverlay> {
     final ink = isDark ? AppColors.inkDark : AppColors.inkLight;
     final inkMuted = isDark ? AppColors.inkMutedDark : AppColors.inkMutedLight;
 
+    final supportsBlocking =
+        ref.watch(focusControllerProvider).capabilities.supportsSystemAppBlocking;
     final FocusSession? session = activeAsync.valueOrNull;
     final rules = rulesAsync.valueOrNull ?? const [];
     final blockedCount = rules.where((r) => r.isBlocked).length;
@@ -172,7 +178,9 @@ class _FocusShieldOverlayState extends ConsumerState<FocusShieldOverlay> {
                         Text(
                           session != null
                               ? 'Tetap di jalur belajarmu tanpa distraksi.'
-                              : 'Semua aplikasi sudah dibuka kembali.',
+                              : supportsBlocking
+                                  ? 'Semua aplikasi sudah dibuka kembali.'
+                                  : 'Sesi fokus telah selesai.',
                           textAlign: TextAlign.center,
                           style: AppTextTheme.body(color: inkMuted),
                         ),
@@ -204,19 +212,27 @@ class _FocusShieldOverlayState extends ConsumerState<FocusShieldOverlay> {
                         const SizedBox(height: 24),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _StatBadge(
-                              label: '$blockedCount Diblokir',
-                              color: AppColors.ember,
-                              ink: ink,
-                            ),
-                            const SizedBox(width: 12),
-                            _StatBadge(
-                              label: '$allowedCount Pengecualian',
-                              color: AppColors.subjectSage,
-                              ink: ink,
-                            ),
-                          ],
+                          children: supportsBlocking
+                              ? [
+                                  _StatBadge(
+                                    label: '$blockedCount Diblokir',
+                                    color: AppColors.ember,
+                                    ink: ink,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  _StatBadge(
+                                    label: '$allowedCount Pengecualian',
+                                    color: AppColors.subjectSage,
+                                    ink: ink,
+                                  ),
+                                ]
+                              : [
+                                  _StatBadge(
+                                    label: 'Mode Fokus Terpandu',
+                                    color: AppColors.subjectSky,
+                                    ink: ink,
+                                  ),
+                                ],
                         ),
                       ],
                     ),
