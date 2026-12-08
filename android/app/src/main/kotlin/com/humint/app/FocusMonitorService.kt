@@ -30,6 +30,24 @@ class FocusMonitorService : Service() {
         override fun run() {
             if (!FocusConfigStore.isSessionActive(applicationContext)) {
                 Log.i(TAG, "Stopping FocusMonitorService: session no longer active")
+                val snap = FocusConfigStore.getRawSessionSnapshot(applicationContext)
+                if (snap.isActive && !snap.wasAutomatic) {
+                    FocusConfigStore.stopSession(applicationContext, endedByAlarm = true)
+                    if (FocusConfigStore.areFocusNotificationsEnabled(applicationContext)) {
+                        val notifId = FocusScheduleEngine.requestCodeFor("manual", 0, "end_notif")
+                        val body = if (snap.blockedAttemptsCount > 0) {
+                            "${snap.label} selesai • ${snap.blockedAttemptsCount} gangguan berhasil dicegah."
+                        } else {
+                            "${snap.label} selesai. Hebat, terus pertahankan!"
+                        }
+                        FocusScheduleAlarmReceiver.postNotification(
+                            context = applicationContext,
+                            id = notifId,
+                            title = "Sesi Fokus Selesai",
+                            body = body,
+                        )
+                    }
+                }
                 FocusShieldOverlayManager.dismiss(applicationContext, abandonAudioFocus = false)
                 FocusShieldActivity.finishIfActive()
                 FocusAudioFocusManager.abandon(applicationContext, "session_inactive")

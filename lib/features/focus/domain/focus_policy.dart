@@ -17,11 +17,17 @@ abstract final class FocusBlockPolicy {
     'com.samsung.android.dialer',
     'com.android.phone',
     'com.android.server.telecom',
+    'com.android.incallui',
+    'com.samsung.android.incallui',
     'com.android.emergency',
     'com.android.systemui',
     'com.android.settings',
     'com.android.packageinstaller',
     'com.google.android.packageinstaller',
+    'com.android.permissioncontroller',
+    'com.google.android.permissioncontroller',
+    'com.miui.securitycenter',
+    'com.lbe.security.miui',
     'com.miui.home',
     'com.mi.android.globallauncher',
     'com.apple.mobilephone',
@@ -61,8 +67,10 @@ abstract final class FocusBlockPolicy {
     if (alwaysAllowedPackages.contains(normalized)) return true;
     if (normalized.contains('launcher') ||
         normalized.contains('dialer') ||
+        normalized.contains('incallui') ||
         normalized.contains('emergency') ||
-        normalized.contains('inputmethod')) {
+        normalized.contains('inputmethod') ||
+        normalized.contains('permissioncontroller')) {
       return true;
     }
     return false;

@@ -1,4 +1,4 @@
-name: iOS CI
+name: iOS Release Build (Manual)
 
 on:
   workflow_dispatch:

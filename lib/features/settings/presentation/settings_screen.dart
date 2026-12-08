@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -166,16 +167,24 @@ class SettingsScreen extends ConsumerWidget {
                 onTap: () => context.push(AppRoutes.subjects),
               ),
               const SizedBox(height: 12.0),
-              _buildActionTile(
-                icon: PhosphorIconsRegular.shieldCheck,
-                iconColor: AppColors.ember,
-                title: 'Mode Fokus & Blokir Aplikasi',
-                subtitle:
-                    'Atur jadwal belajar otomatis, aplikasi diblokir & pengecualian',
-                isDark: isDark,
-                ink: ink,
-                inkMuted: inkMuted,
-                onTap: () => context.push(AppRoutes.focus),
+              Builder(
+                builder: (_) {
+                  final isIos = defaultTargetPlatform == TargetPlatform.iOS;
+                  return _buildActionTile(
+                    icon: PhosphorIconsRegular.shieldCheck,
+                    iconColor: AppColors.ember,
+                    title: isIos
+                        ? 'Mode Fokus Terpandu'
+                        : 'Mode Fokus & Blokir Aplikasi',
+                    subtitle: isIos
+                        ? 'Atur jadwal belajar otomatis & pengingat fokus'
+                        : 'Atur jadwal belajar otomatis, aplikasi diblokir & pengecualian',
+                    isDark: isDark,
+                    ink: ink,
+                    inkMuted: inkMuted,
+                    onTap: () => context.push(AppRoutes.focus),
+                  );
+                },
               ),
               const SizedBox(height: 28.0),
 

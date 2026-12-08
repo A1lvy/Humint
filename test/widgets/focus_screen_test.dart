@@ -243,6 +243,17 @@ void main() {
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
 
+    bridge.capabilities = const FocusPlatformCapabilities(
+      supportsSystemAppBlocking: true,
+      supportsInstalledAppsQuery: true,
+      hasUsageAccessPermission: true,
+      hasOverlayPermission: true,
+      hasExactAlarmPermission: true,
+      hasNotificationPermission: true,
+      isIgnoringBatteryOptimizations: true,
+      platformMode: 'android_native',
+    );
+
     await tester.pumpWidget(buildTestWidget());
     await tester.pumpAndSettle();
 
@@ -455,6 +466,16 @@ void main() {
     tester.view.devicePixelRatio = 3.0;
     addTearDown(tester.view.reset);
 
+    bridge.capabilities = const FocusPlatformCapabilities(
+      supportsSystemAppBlocking: true,
+      supportsInstalledAppsQuery: true,
+      hasUsageAccessPermission: true,
+      hasOverlayPermission: true,
+      hasExactAlarmPermission: true,
+      hasNotificationPermission: true,
+      isIgnoringBatteryOptimizations: true,
+      platformMode: 'android_native',
+    );
     bridge.installedApps = const [
       InstalledAppInfo(
         packageId: 'com.ss.android.ugc.trill',
@@ -679,6 +700,49 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(FocusPermissionSetupSheet), findsOneWidget);
+
+    await cleanUp(tester);
+  });
+
+  testWidgets(
+      'renders clean iOS Guided Focus Mode without Android-only app-blocking controls',
+      (tester) async {
+    tester.view.physicalSize = const Size(1170, 2532);
+    tester.view.devicePixelRatio = 3.0;
+    addTearDown(tester.view.reset);
+
+    bridge.capabilities = const FocusPlatformCapabilities(
+      supportsSystemAppBlocking: false,
+      supportsInstalledAppsQuery: false,
+      hasUsageAccessPermission: false,
+      hasOverlayPermission: false,
+      hasExactAlarmPermission: true,
+      platformMode: 'ios_guided',
+    );
+
+    await tester.pumpWidget(buildTestWidget());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(FocusPermissionSetupSheet), findsNothing);
+    expect(find.byKey(const ValueKey('ios-guided-mode-card')), findsOneWidget);
+    expect(find.text('Mode Fokus Terpandu (iOS)'), findsOneWidget);
+    expect(find.text('ATURAN APLIKASI'), findsNothing);
+    expect(find.text('Aplikasi Diblokir'), findsNothing);
+    expect(find.text('Aplikasi Diizinkan (Pengecualian)'), findsNothing);
+
+    await tester.tap(find.text('25 mnt'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fokus 25 Menit'), findsOneWidget);
+    expect(
+      find.text('Mode Fokus Terpandu · Pengingat & layar fokus aktif'),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.text('Akhiri Sesi'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Akhiri'));
+    await tester.pumpAndSettle();
 
     await cleanUp(tester);
   });

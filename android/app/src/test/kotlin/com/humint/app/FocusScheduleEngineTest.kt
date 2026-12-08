@@ -459,4 +459,82 @@ class FocusScheduleEngineTest {
         assertTrue(reblocked.shouldLaunchShield)
         assertTrue(reblocked.shouldIncrementAttempts)
     }
+
+    @Test
+    fun systemSafelistProtectsEssentialPackagesFromLockout() {
+        val essentialPackages = listOf(
+            "com.humint.app",
+            "com.google.android.dialer",
+            "com.android.incallui",
+            "com.android.emergency",
+            "com.android.systemui",
+            "com.custom.home",
+            "com.android.settings",
+            "com.google.android.packageinstaller",
+            "com.google.android.permissioncontroller",
+            "com.miui.securitycenter",
+        )
+
+        for (pkg in essentialPackages) {
+            val isSafe = FocusPackageMatcher.isKnownSystemSafePackage(
+                packageName = pkg,
+                selfPackageName = "com.humint.app",
+                defaultLauncherPackage = "com.custom.home",
+            )
+            assertTrue("Expected $pkg to be protected by system safelist", isSafe)
+            assertFalse(
+                FocusPackageMatcher.shouldBlock(
+                    packageName = pkg,
+                    blockedPackages = essentialPackages.toSet(),
+                    allowedPackages = emptySet(),
+                    isSystemSafe = isSafe,
+                ),
+            )
+        }
+
+        assertFalse(
+            FocusPackageMatcher.isKnownSystemSafePackage(
+                packageName = "com.ss.android.ugc.trill",
+                selfPackageName = "com.humint.app",
+                defaultLauncherPackage = "com.custom.home",
+            ),
+        )
+    }
+
+    @Test
+    fun overlappingSchedulesHandOffCleanlyWhenFirstScheduleEnds() {
+        val schedA = StoredFocusSchedule(
+            id = "sched-a",
+            name = "Belajar A",
+            daysMask = 1,
+            startMinutes = 19 * 60,
+            endMinutes = 20 * 60,
+            isEnabled = true,
+            notifyBeforeMinutes = 5,
+            blockedPackages = setOf("com.instagram.android"),
+            allowedPackages = emptySet(),
+        )
+        val schedB = StoredFocusSchedule(
+            id = "sched-b",
+            name = "Belajar B",
+            daysMask = 1,
+            startMinutes = 19 * 60 + 30,
+            endMinutes = 21 * 60,
+            isEnabled = true,
+            notifyBeforeMinutes = 5,
+            blockedPackages = setOf("com.ss.android.ugc.trill"),
+            allowedPackages = emptySet(),
+        )
+        val at2000 = millisAt(2026, 12, 7, 20, 0)
+
+        // When sched-a ends at 20:00, excluding sched-a hands off cleanly to sched-b.
+        val next = FocusScheduleEngine.findActiveSchedule(
+            schedules = listOf(schedA, schedB),
+            nowMillis = at2000,
+            timeZone = tz,
+            excludeScheduleId = "sched-a",
+        )
+        assertNotNull(next)
+        assertEquals("sched-b", next!!.id)
+    }
 }

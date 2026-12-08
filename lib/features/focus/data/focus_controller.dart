@@ -426,12 +426,10 @@ class FocusController extends StateNotifier<FocusControllerState> {
       );
       await _bridge.stopNativeBlockingSession();
 
-      // Avoid duplicate session-end notifications on Android when native receiver
-      // already ended and notified for an automatic schedule.
+      // Avoid duplicate session-end notifications on Android when native receiver/service
+      // already ended and notified for the expired session.
       final nativeAlreadyNotifiedEnd =
-          caps.supportsSystemAppBlocking &&
-              active.wasAutomatic &&
-              nativeState.endedByAlarm;
+          caps.supportsSystemAppBlocking && nativeState.endedByAlarm;
       if (!nativeAlreadyNotifiedEnd && _focusNotificationsEnabled()) {
         await _notifications.showFocusSessionEnded(
           label: active.label,
