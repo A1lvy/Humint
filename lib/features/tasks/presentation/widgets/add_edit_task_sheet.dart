@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -14,7 +16,20 @@ import 'package:humint/features/subjects/data/subject_providers.dart';
 import 'package:humint/features/subjects/domain/subject.dart';
 import 'package:humint/features/tasks/data/task_providers.dart';
 import 'package:humint/features/tasks/domain/task.dart';
+import 'package:humint/features/voice/domain/parsed_voice_task.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
+
+/// Outcome of the voice confirmation & editing sheet.
+@immutable
+class VoiceConfirmationResult {
+  const VoiceConfirmationResult({
+    this.savedTask,
+    this.shouldRerecord = false,
+  });
+
+  final Task? savedTask;
+  final bool shouldRerecord;
+}
 
 /// Modal bottom sheet for creating or editing tasks.
 ///
@@ -31,10 +46,14 @@ class AddEditTaskSheet extends ConsumerStatefulWidget {
   const AddEditTaskSheet({
     super.key,
     this.taskToEdit,
+    this.initialVoiceDraft,
   });
 
   /// Optional existing task to edit. When null, the sheet creates a new task.
   final Task? taskToEdit;
+
+  /// Optional voice-parsed draft when confirming a Voice-to-Task capture.
+  final ParsedVoiceTask? initialVoiceDraft;
 
   /// Helper to display this sheet as a modal bottom sheet.
   static Future<Task?> show(BuildContext context, {Task? taskToEdit}) {
@@ -44,6 +63,21 @@ class AddEditTaskSheet extends ConsumerStatefulWidget {
       backgroundColor: Colors.transparent,
       elevation: 0,
       builder: (ctx) => AddEditTaskSheet(taskToEdit: taskToEdit),
+    );
+  }
+
+  /// Displays the confirmation & editing sheet pre-filled from [draft],
+  /// returning a [VoiceConfirmationResult] (saved task or re-record request).
+  static Future<VoiceConfirmationResult?> showVoiceConfirmation(
+    BuildContext context, {
+    required ParsedVoiceTask draft,
+  }) {
+    return showModalBottomSheet<VoiceConfirmationResult>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      builder: (ctx) => AddEditTaskSheet(initialVoiceDraft: draft),
     );
   }
 
@@ -72,12 +106,16 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
   String? _errorMessage;
 
   bool get _isEditing => widget.taskToEdit != null;
+  bool get _isVoiceDraft => widget.initialVoiceDraft != null;
 
   @override
   void initState() {
     super.initState();
     final task = widget.taskToEdit;
-    _titleController = TextEditingController(text: task?.title ?? '');
+    final voiceDraft = widget.initialVoiceDraft;
+    _titleController = TextEditingController(
+      text: task?.title ?? voiceDraft?.title ?? '',
+    );
     _noteController = TextEditingController(text: task?.note ?? '');
     _subtaskInputController = TextEditingController();
 
@@ -87,6 +125,13 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
       _selectedPriority = task.priority;
       _selectedReminderOffset = task.reminderOffsetMinutes;
       _loadExistingSubtasks(task.id);
+    } else if (voiceDraft != null) {
+      _selectedDueAt = voiceDraft.dueAtLocal;
+      _selectedPriority = voiceDraft.priority;
+      _selectedReminderOffset = voiceDraft.suggestedReminderOffsetMinutes ??
+          (voiceDraft.dueAtLocal != null
+              ? ref.read(settingsProvider).defaultReminderOffsetMinutes
+              : null);
     }
   }
 
@@ -241,6 +286,12 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
       final reminderOffset =
           _selectedDueAt == null ? null : _selectedReminderOffset;
 
+      if (_isVoiceDraft && reminderOffset != null) {
+        unawaited(
+          ref.read(notificationServiceProvider).requestPermissionsContextually(),
+        );
+      }
+
       Task savedTask;
       if (_isEditing) {
         final existing = widget.taskToEdit!;
@@ -303,7 +354,13 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
 
       if (mounted) {
         setState(() => _isSaving = false);
-        Navigator.of(context).maybePop(savedTask);
+        if (_isVoiceDraft) {
+          Navigator.of(context).maybePop(
+            VoiceConfirmationResult(savedTask: savedTask),
+          );
+        } else {
+          Navigator.of(context).maybePop(savedTask);
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -355,11 +412,18 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
                     const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                 child: Row(
                   children: [
-                    Text(
-                      _isEditing ? 'Edit Tugas' : 'Tambah Tugas',
-                      style: AppTextTheme.title(color: ink),
+                    Expanded(
+                      child: Text(
+                        _isEditing
+                            ? 'Edit Tugas'
+                            : _isVoiceDraft
+                                ? 'Konfirmasi Tugas'
+                                : 'Tambah Tugas',
+                        style: AppTextTheme.title(color: ink),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    const Spacer(),
                     IconButton(
                       icon: Icon(
                         PhosphorIconsRegular.x,
@@ -385,6 +449,88 @@ class _AddEditTaskSheetState extends ConsumerState<AddEditTaskSheet> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (_isVoiceDraft)
+                          Container(
+                            key: const ValueKey('voice-transcript-banner'),
+                            margin: const EdgeInsets.only(bottom: 16),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.ember.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(
+                                color: AppColors.ember.withValues(alpha: 0.28),
+                              ),
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.only(top: 2),
+                                  child: Icon(
+                                    PhosphorIconsFill.microphone,
+                                    size: 16,
+                                    color: AppColors.ember,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        'Hasil Suara',
+                                        style: AppTextTheme.overline(
+                                          color: AppColors.ember,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '"${widget.initialVoiceDraft!.rawTranscript}"',
+                                        style: AppTextTheme.meta(color: ink),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                TextButton.icon(
+                                  key: const ValueKey('voice-rerecord-button'),
+                                  onPressed: () {
+                                    Navigator.of(context).pop(
+                                      const VoiceConfirmationResult(
+                                        shouldRerecord: true,
+                                      ),
+                                    );
+                                  },
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.ember,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 8,
+                                    ),
+                                    minimumSize: const Size(48, 48),
+                                  ),
+                                  icon: const Icon(
+                                    PhosphorIconsRegular.arrowCounterClockwise,
+                                    size: 15,
+                                  ),
+                                  label: Text(
+                                    'Rekam Ulang',
+                                    style: AppTextTheme.label(
+                                      color: AppColors.ember,
+                                    ).copyWith(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+
                         // Error message if any
                         if (_errorMessage != null)
                           Container(

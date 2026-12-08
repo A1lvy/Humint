@@ -13,6 +13,7 @@ import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 /// Actions available inside Humint's global Action Hub modal.
 enum ActionHubAction {
   addTask,
+  voiceToTask,
   focusMode,
 }
 
@@ -233,6 +234,7 @@ class _ActionHubModalState extends ConsumerState<ActionHubModal> {
                               final double headerProgress;
                               final double firstPillProgress;
                               final double secondPillProgress;
+                              final double thirdPillProgress;
                               if (isReversing) {
                                 final double exitT = disableAnimations
                                     ? (t > 0.0 ? 1.0 : 0.0)
@@ -240,25 +242,33 @@ class _ActionHubModalState extends ConsumerState<ActionHubModal> {
                                 headerProgress = exitT;
                                 firstPillProgress = exitT;
                                 secondPillProgress = exitT;
+                                thirdPillProgress = exitT;
                               } else {
                                 headerProgress = _forwardProgress(
                                   t,
                                   0.0,
-                                  0.72,
+                                  0.68,
                                   SpringCurves.snappyCurve,
                                   disableAnimations,
                                 );
                                 firstPillProgress = _forwardProgress(
                                   t,
-                                  0.06,
-                                  0.86,
+                                  0.05,
+                                  0.82,
                                   SpringCurves.standardCurve,
                                   disableAnimations,
                                 );
                                 secondPillProgress = _forwardProgress(
                                   t,
-                                  0.12,
-                                  0.96,
+                                  0.10,
+                                  0.90,
+                                  SpringCurves.standardCurve,
+                                  disableAnimations,
+                                );
+                                thirdPillProgress = _forwardProgress(
+                                  t,
+                                  0.15,
+                                  0.98,
                                   SpringCurves.standardCurve,
                                   disableAnimations,
                                 );
@@ -268,7 +278,7 @@ class _ActionHubModalState extends ConsumerState<ActionHubModal> {
                                 children: [
                                   // Top-anchored floating header (outside any glass container)
                                   Positioned(
-                                    top: 32.0,
+                                    top: 22.0,
                                     left: 24.0,
                                     right: 24.0,
                                     child: Align(
@@ -296,9 +306,9 @@ class _ActionHubModalState extends ConsumerState<ActionHubModal> {
                                       child: SingleChildScrollView(
                                         padding: const EdgeInsets.fromLTRB(
                                           24.0,
-                                          112.0,
+                                          108.0,
                                           24.0,
-                                          40.0,
+                                          32.0,
                                         ),
                                         child: ConstrainedBox(
                                           constraints: BoxConstraints(
@@ -314,7 +324,7 @@ class _ActionHubModalState extends ConsumerState<ActionHubModal> {
                                                 offsetX:
                                                     isReversing ? 10.0 : 14.0,
                                                 offsetY:
-                                                    isReversing ? 14.0 : 22.0,
+                                                    isReversing ? 12.0 : 18.0,
                                                 beginScale:
                                                     isReversing ? 0.92 : 0.90,
                                                 disableAnimations:
@@ -340,13 +350,45 @@ class _ActionHubModalState extends ConsumerState<ActionHubModal> {
                                                   ),
                                                 ),
                                               ),
-                                              const SizedBox(height: 13.0),
+                                              const SizedBox(height: 12.0),
                                               _buildAnimatedSection(
                                                 progress: secondPillProgress,
                                                 offsetX:
+                                                    isReversing ? 11.0 : 16.0,
+                                                offsetY:
+                                                    isReversing ? 15.0 : 22.0,
+                                                beginScale:
+                                                    isReversing ? 0.92 : 0.90,
+                                                disableAnimations:
+                                                    disableAnimations,
+                                                child: _GlassActionPill(
+                                                  key: const ValueKey(
+                                                    'action-hub-voice-to-task',
+                                                  ),
+                                                  title: 'Voice to Task',
+                                                  subtitle:
+                                                      'Speak to create a task',
+                                                  icon:
+                                                      PhosphorIconsFill.microphone,
+                                                  isDark: isDark,
+                                                  reduceGlass:
+                                                      widget.reduceGlass ||
+                                                      disableAnimations,
+                                                  isActive: false,
+                                                  activeAccentColor:
+                                                      AppColors.ember,
+                                                  onTap: () => _select(
+                                                    ActionHubAction.voiceToTask,
+                                                  ),
+                                                ),
+                                              ),
+                                              const SizedBox(height: 12.0),
+                                              _buildAnimatedSection(
+                                                progress: thirdPillProgress,
+                                                offsetX:
                                                     isReversing ? 12.0 : 18.0,
                                                 offsetY:
-                                                    isReversing ? 18.0 : 28.0,
+                                                    isReversing ? 18.0 : 26.0,
                                                 beginScale:
                                                     isReversing ? 0.92 : 0.90,
                                                 disableAnimations:
@@ -414,8 +456,8 @@ class _FloatingHubHeader extends StatelessWidget {
           'Quick Actions',
           textAlign: TextAlign.center,
           style: AppTextTheme.title(color: Colors.white).copyWith(
-            fontSize: 26.0,
-            height: 32.0 / 26.0,
+            fontSize: 25.0,
+            height: 31.0 / 25.0,
             fontWeight: FontWeight.w600,
             letterSpacing: -0.45,
             shadows: const [
@@ -432,8 +474,8 @@ class _FloatingHubHeader extends StatelessWidget {
           'What would you like to do?',
           textAlign: TextAlign.center,
           style: AppTextTheme.body(color: const Color(0xE6FFFFFF)).copyWith(
-            fontSize: 14.5,
-            height: 20.0 / 14.5,
+            fontSize: 14.0,
+            height: 19.0 / 14.0,
             letterSpacing: -0.1,
             shadows: const [
               Shadow(
@@ -612,11 +654,11 @@ class _GlassActionPillState extends State<_GlassActionPill> {
                   borderRadius: pillRadius,
                   child: Container(
                     key: widget.surfaceKey,
-                    constraints: const BoxConstraints(minHeight: 64.0),
+                    constraints: const BoxConstraints(minHeight: 62.0),
                     decoration: innerDecoration,
                     padding: const EdgeInsets.symmetric(
                       horizontal: 18.0,
-                      vertical: 12.0,
+                      vertical: 11.0,
                     ),
                     child: Row(
                       children: [

@@ -228,6 +228,8 @@ void main() {
       expect(find.text('What would you like to do?'), findsOneWidget);
       expect(find.text('Add Task'), findsOneWidget);
       expect(find.text('Create a task or reminder'), findsOneWidget);
+      expect(find.text('Voice to Task'), findsOneWidget);
+      expect(find.text('Speak to create a task'), findsOneWidget);
       expect(find.text('Focus Mode'), findsOneWidget);
       expect(find.text('Stay focused on your priorities'), findsOneWidget);
       expect(find.byType(BackdropFilter), findsWidgets);
@@ -246,14 +248,14 @@ void main() {
       );
       expect(hiddenOpacity.opacity, 0.0);
 
-      // Full-pill stadium shape on floating glass cards & no enclosing card (32dp)
+      // Full-pill stadium shape on floating glass cards & no enclosing card
       final clipRRects = tester.widgetList<ClipRRect>(
         find.descendant(
           of: find.byType(ActionHubModal),
           matching: find.byType(ClipRRect),
         ),
       );
-      expect(clipRRects.length, 2);
+      expect(clipRRects.length, 3);
       for (final clip in clipRRects) {
         expect(clip.borderRadius, BorderRadius.circular(999.0));
       }
@@ -271,9 +273,13 @@ void main() {
       final addTaskRect = tester.getRect(
         find.byKey(const ValueKey('action-hub-add-task')),
       );
+      final voiceTaskRect = tester.getRect(
+        find.byKey(const ValueKey('action-hub-voice-to-task')),
+      );
       expect(headerRect.top, lessThanOrEqualTo(80.0));
-      expect(addTaskRect.top - headerRect.bottom, greaterThanOrEqualTo(60.0));
-      expect(addTaskRect.height, inInclusiveRange(60.0, 74.0));
+      expect(addTaskRect.top - headerRect.bottom, greaterThanOrEqualTo(48.0));
+      expect(addTaskRect.height, inInclusiveRange(58.0, 72.0));
+      expect(voiceTaskRect.height, inInclusiveRange(58.0, 72.0));
 
       final subtitleWidget = tester.widget<Text>(
         find.text('Create a task or reminder'),
@@ -360,12 +366,12 @@ void main() {
       final addTaskBottom = tester.getBottomLeft(
         find.byKey(const ValueKey('action-hub-add-task')),
       );
-      final focusTop = tester.getTopLeft(
-        find.byKey(const ValueKey('action-hub-focus-mode')),
+      final voiceTop = tester.getTopLeft(
+        find.byKey(const ValueKey('action-hub-voice-to-task')),
       );
       final gapPoint = Offset(
         addTaskBottom.dx + 40.0,
-        (addTaskBottom.dy + focusTop.dy) / 2.0,
+        (addTaskBottom.dy + voiceTop.dy) / 2.0,
       );
       await tester.tapAt(gapPoint);
       await tester.pump();

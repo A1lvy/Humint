@@ -9,6 +9,8 @@ import 'package:humint/core/widgets/ambient_field.dart';
 import 'package:humint/core/widgets/floating_nav.dart';
 import 'package:humint/features/settings/data/settings_provider.dart';
 import 'package:humint/features/tasks/presentation/widgets/add_edit_task_sheet.dart';
+import 'package:humint/features/voice/domain/voice_task_parser.dart';
+import 'package:humint/features/voice/presentation/voice_to_task_overlay.dart';
 
 /// Primary application shell widget.
 ///
@@ -82,12 +84,36 @@ class _MainShellScreenState extends ConsumerState<MainShellScreen> {
             await AddEditTaskSheet.show(context);
           }
           break;
+        case ActionHubAction.voiceToTask:
+          await _runVoiceToTaskFlow();
+          break;
         case ActionHubAction.focusMode:
           await context.push(AppRoutes.focus);
           break;
       }
     } finally {
       _isActionPending = false;
+    }
+  }
+
+  Future<void> _runVoiceToTaskFlow() async {
+    while (mounted) {
+      final reduceGlass = ref.read(settingsProvider).reduceGlass;
+      final transcript = await VoiceToTaskOverlay.show(
+        context,
+        reduceGlass: reduceGlass,
+      );
+      if (!mounted || transcript == null || transcript.trim().isEmpty) {
+        return;
+      }
+      final draft = VoiceTaskParser.parse(transcript);
+      final confirmation = await AddEditTaskSheet.showVoiceConfirmation(
+        context,
+        draft: draft,
+      );
+      if (!mounted || confirmation == null || !confirmation.shouldRerecord) {
+        return;
+      }
     }
   }
 

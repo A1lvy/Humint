@@ -43,6 +43,10 @@
 	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Humint uses your microphone so you can create tasks hands-free by speaking.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Humint transcribes your speech on-device to turn spoken notes into tasks and reminders.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
